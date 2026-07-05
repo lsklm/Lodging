@@ -13,7 +13,7 @@ import {
 import { useEffect, useState } from 'react'
 import { getRoomNightPrice, isRoomAvailable } from '../utils/booking'
 import { Eyebrow } from './Eyebrow'
-import { MobileNumberSlider } from './MobileNumberSlider'
+import { MobileNumberStepper } from './MobileNumberStepper'
 
 export function RoomSelector({
   booking,
@@ -162,46 +162,47 @@ export function RoomSelector({
                             alignItems="center"
                             display="grid"
                             gap="10px"
-                            gridTemplateColumns={{ base: 'auto 76px', md: 'auto 76px' }}
+                            gridTemplateColumns={{ base: 'minmax(0, 1fr) auto', md: 'auto 76px' }}
                             justifyContent="start"
                             w="100%"
                           >
                             <Field.Label textAlign="left">{copy.rooms.guestsInRoom}</Field.Label>
-                            <Input
-                              bg="#f8fcfc"
-                              borderRadius="2xl"
-                              max={Math.min(room.sleeps, booking.guests)}
-                              min="1"
-                              textAlign="center"
-                              type="number"
-                              value={roomGuestInput}
-                              onBlur={() => {
-                                setRoomGuestInputs((current) => ({
-                                  ...current,
-                                  [room.id]: String(roomGuests),
-                                }))
-                              }}
-                              onClick={(event) => event.stopPropagation()}
-                              onChange={(event) => {
-                                const nextValue = event.target.value
-                                setRoomGuestInputs((current) => ({
-                                  ...current,
-                                  [room.id]: nextValue,
-                                }))
+                            <Flex align="center" gap={2}>
+                              <Input
+                                bg="#f8fcfc"
+                                borderRadius="2xl"
+                                max={Math.min(room.sleeps, booking.guests)}
+                                min="1"
+                                textAlign="center"
+                                type="number"
+                                value={roomGuestInput}
+                                w="76px"
+                                onBlur={() => {
+                                  setRoomGuestInputs((current) => ({
+                                    ...current,
+                                    [room.id]: String(roomGuests),
+                                  }))
+                                }}
+                                onClick={(event) => event.stopPropagation()}
+                                onChange={(event) => {
+                                  const nextValue = event.target.value
+                                  setRoomGuestInputs((current) => ({
+                                    ...current,
+                                    [room.id]: nextValue,
+                                  }))
 
-                                if (nextValue !== '') {
-                                  onRoomGuestChange(room.id, Number(nextValue))
-                                }
-                              }}
-                              onKeyDown={(event) => event.stopPropagation()}
-                            />
-                            <Box gridColumn="1 / -1">
-                              <MobileNumberSlider
+                                  if (nextValue !== '') {
+                                    onRoomGuestChange(room.id, Number(nextValue))
+                                  }
+                                }}
+                                onKeyDown={(event) => event.stopPropagation()}
+                              />
+                              <MobileNumberStepper
                                 max={Math.min(room.sleeps, booking.guests)}
                                 value={roomGuests}
                                 onChange={(value) => onRoomGuestChange(room.id, value)}
                               />
-                            </Box>
+                            </Flex>
                           </Field.Root>
                         </Box>
                       </>

@@ -1,7 +1,7 @@
-import { Card, Field, Grid, Heading, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import { Card, Field, Flex, Grid, Heading, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 import { Eyebrow } from './Eyebrow'
-import { MobileNumberSlider } from './MobileNumberSlider'
+import { MobileNumberStepper } from './MobileNumberStepper'
 
 export function SaunaSelector({
   booking,
@@ -55,64 +55,71 @@ export function SaunaSelector({
                   <Grid gap={3} gridTemplateColumns={{ base: '1fr', sm: '1fr 1fr' }} pt={2}>
                     <Field.Root>
                       <Field.Label>{copy.sauna.evenings}</Field.Label>
-                      <Input
-                        bg="#f8fcfc"
-                        borderRadius="2xl"
-                        max={Math.max(maxSaunaEvenings, 1)}
-                        min="1"
-                        type="number"
-                        value={eveningInput}
-                        onBlur={() => setEveningInput(String(booking.saunaEvenings))}
-                        onClick={(event) => event.stopPropagation()}
-                        onChange={(event) => {
-                          const nextValue = event.target.value
-                          setEveningInput(nextValue)
+                      <Flex align="center" gap={2}>
+                        <Input
+                          bg="#f8fcfc"
+                          borderRadius="2xl"
+                          max={Math.max(maxSaunaEvenings, 1)}
+                          min="1"
+                          type="number"
+                          value={eveningInput}
+                          onBlur={() => setEveningInput(String(booking.saunaEvenings))}
+                          onClick={(event) => event.stopPropagation()}
+                          onChange={(event) => {
+                            const nextValue = event.target.value
+                            setEveningInput(nextValue)
 
-                          if (nextValue === '') {
-                            return
-                          }
+                            if (nextValue === '') {
+                              return
+                            }
 
-                          const evenings = Number(nextValue)
-                          onBookingChange(
-                            'saunaEvenings',
-                            Math.min(Math.max(evenings, 1), Math.max(maxSaunaEvenings, 1)),
-                          )
-                        }}
-                      />
-                      <MobileNumberSlider
-                        max={Math.max(maxSaunaEvenings, 1)}
-                        value={booking.saunaEvenings}
-                        onChange={(value) => onBookingChange('saunaEvenings', value)}
-                      />
+                            const evenings = Number(nextValue)
+                            onBookingChange(
+                              'saunaEvenings',
+                              Math.min(Math.max(evenings, 1), Math.max(maxSaunaEvenings, 1)),
+                            )
+                          }}
+                        />
+                        <MobileNumberStepper
+                          max={Math.max(maxSaunaEvenings, 1)}
+                          value={booking.saunaEvenings}
+                          onChange={(value) => onBookingChange('saunaEvenings', value)}
+                        />
+                      </Flex>
                     </Field.Root>
                     <Field.Root>
                       <Field.Label>{copy.sauna.hours}</Field.Label>
-                      <Input
-                        bg="#f8fcfc"
-                        borderRadius="2xl"
-                        max={maxSaunaHours}
-                        min="1"
-                        type="number"
-                        value={hourInput}
-                        onBlur={() => setHourInput(String(booking.saunaHours))}
-                        onClick={(event) => event.stopPropagation()}
-                        onChange={(event) => {
-                          const nextValue = event.target.value
-                          setHourInput(nextValue)
+                      <Flex align="center" gap={2}>
+                        <Input
+                          bg="#f8fcfc"
+                          borderRadius="2xl"
+                          max={maxSaunaHours}
+                          min="1"
+                          type="number"
+                          value={hourInput}
+                          onBlur={() => setHourInput(String(booking.saunaHours))}
+                          onClick={(event) => event.stopPropagation()}
+                          onChange={(event) => {
+                            const nextValue = event.target.value
+                            setHourInput(nextValue)
 
-                          if (nextValue === '') {
-                            return
-                          }
+                            if (nextValue === '') {
+                              return
+                            }
 
-                          const hours = Number(nextValue)
-                          onBookingChange('saunaHours', Math.min(Math.max(hours, 1), maxSaunaHours))
-                        }}
-                      />
-                      <MobileNumberSlider
-                        max={maxSaunaHours}
-                        value={booking.saunaHours}
-                        onChange={(value) => onBookingChange('saunaHours', value)}
-                      />
+                            const hours = Number(nextValue)
+                            onBookingChange(
+                              'saunaHours',
+                              Math.min(Math.max(hours, 1), maxSaunaHours),
+                            )
+                          }}
+                        />
+                        <MobileNumberStepper
+                          max={maxSaunaHours}
+                          value={booking.saunaHours}
+                          onChange={(value) => onBookingChange('saunaHours', value)}
+                        />
+                      </Flex>
                     </Field.Root>
                   </Grid>
                 )}

@@ -1,6 +1,6 @@
-import { Box, Button, Card, Field, Grid, Input } from '@chakra-ui/react'
+import { Box, Button, Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
-import { MobileNumberSlider } from './MobileNumberSlider'
+import { MobileNumberStepper } from './MobileNumberStepper'
 
 export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestChange }) {
   const [guestInput, setGuestInput] = useState(String(booking.guests))
@@ -45,28 +45,30 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
           </Field.Root>
           <Field.Root>
             <Field.Label>{copy.form.guests}</Field.Label>
-            <Input
-              bg="#f8fcfc"
-              borderRadius="2xl"
-              max={maxGuests}
-              min="1"
-              type="number"
-              value={guestInput}
-              onBlur={() => setGuestInput(String(booking.guests))}
-              onChange={(event) => {
-                const nextValue = event.target.value
-                setGuestInput(nextValue)
+            <Flex align="center" gap={2}>
+              <Input
+                bg="#f8fcfc"
+                borderRadius="2xl"
+                max={maxGuests}
+                min="1"
+                type="number"
+                value={guestInput}
+                onBlur={() => setGuestInput(String(booking.guests))}
+                onChange={(event) => {
+                  const nextValue = event.target.value
+                  setGuestInput(nextValue)
 
-                if (nextValue !== '') {
-                  onGuestChange(Number(nextValue))
-                }
-              }}
-            />
-            <MobileNumberSlider
-              max={maxGuests}
-              value={booking.guests}
-              onChange={(value) => onGuestChange(value)}
-            />
+                  if (nextValue !== '') {
+                    onGuestChange(Number(nextValue))
+                  }
+                }}
+              />
+              <MobileNumberStepper
+                max={maxGuests}
+                value={booking.guests}
+                onChange={(value) => onGuestChange(value)}
+              />
+            </Flex>
           </Field.Root>
           <Box />
           <Button alignSelf="end" bg="#0f766e" borderRadius="2xl" color="white" type="button">
