@@ -1,0 +1,213 @@
+import roomBigHotel from '../assets/room-big-hotel.jpg'
+import roomCaptainsCabin from '../assets/room-captains-cabin.jpg'
+
+export const rooms = [
+  {
+    id: 'big-hotel-room',
+    image: roomBigHotel,
+    sleeps: 5,
+    pricing: {
+      type: 'guest-tiers',
+      tiers: [
+        { minGuests: 1, price: 30 },
+        { minGuests: 2, price: 60 },
+        { minGuests: 3, price: 90 },
+      ],
+    },
+  },
+  {
+    id: 'captains-suite',
+    image: roomCaptainsCabin,
+    priceUnit: 'room',
+    sleeps: 2,
+    price: 60,
+  },
+]
+
+export const saunaOptions = [
+  { id: 'none', price: 0 },
+  { id: 'evening', price: 40 },
+]
+
+export const extraServices = [
+  { id: 'boat-trip-leppneeme', pricePerPerson: 50 },
+]
+
+export const translations = {
+  en: {
+    languageLabel: 'Language',
+    nav: {
+      rooms: 'Rooms',
+      booking: 'Booking',
+      contact: 'Contact',
+    },
+    hero: {
+      imageAlt: 'Small guesthouse with sauna',
+      eyebrow: 'Two rooms and sauna',
+      title: 'Book a quiet stay by the coast.',
+      description:
+        'Choose your dates, select a room, add sauna time, and continue to checkout when the backend is connected.',
+    },
+    form: {
+      searchLabel: 'Search availability',
+      checkIn: 'Check-in',
+      checkOut: 'Check-out',
+      guests: 'Guests',
+      checkAvailability: 'Check availability',
+    },
+    rooms: {
+      eyebrow: 'Available rooms',
+      title: 'Select a room',
+      guestsInRoom: 'Number of guests in this room',
+      maxGuests: 'Max {guests} guests',
+      perNight: 'EUR / night',
+      priceForGuests: {
+        one: 'for 1 person',
+        other: 'for {guests} people',
+      },
+      priceForRoom: 'for room',
+      available: 'Available',
+      unavailable: 'Unavailable',
+      items: {
+        'big-hotel-room': {
+          name: 'Big hotel room',
+          description: 'Large room with enough space for a group or family stay.',
+        },
+        'captains-suite': {
+          name: "Captain's Cabin",
+          description: 'Small private room for two with a quiet coastal feel.',
+        },
+      },
+    },
+    sauna: {
+      eyebrow: 'Add-on',
+      title: 'Sauna session',
+      evenings: 'Evenings',
+      hours: 'Hours',
+      included: 'Included',
+      perHour: 'EUR / hour',
+      options: {
+        none: 'No sauna',
+        evening: 'Evening sauna',
+      },
+    },
+    extras: {
+      eyebrow: 'Extra service',
+      title: 'Boat transfer',
+      perPerson: 'EUR / person',
+      options: {
+        'boat-trip-leppneeme': {
+          name: 'Boat trip to the island and back',
+          description: 'From Leppneeme',
+        },
+      },
+    },
+    summary: {
+      eyebrow: 'Your stay',
+      title: 'Booking summary',
+      dates: 'Dates',
+      nights: 'Nights',
+      room: 'Room',
+      rooms: 'Rooms',
+      sauna: 'Sauna',
+      extras: 'Extra services',
+      total: 'Total',
+      invalidDates: 'Select valid dates',
+      unavailableMessage:
+        'One or more selected rooms are not available for the selected dates. Choose another room or adjust your dates.',
+      capacityMessage: 'Select additional rooms for this number of guests.',
+      checkout: 'Continue to checkout',
+      checkoutNote:
+        'Later this button will create a booking hold and send the customer to Shopify checkout.',
+      dateRangeConnector: '-',
+    },
+  },
+  et: {
+    languageLabel: 'Keel',
+    nav: {
+      rooms: 'Toad',
+      booking: 'Broneering',
+      contact: 'Kontakt',
+    },
+    hero: {
+      imageAlt: 'Väike külalistemaja saunaga',
+      eyebrow: 'Kaks tuba ja saun',
+      title: 'Broneeri rahulik peatus mere ääres.',
+      description:
+        'Vali kuupäevad, tuba ja saunaaeg ning jätka maksmisega, kui taustasüsteem on ühendatud.',
+    },
+    form: {
+      searchLabel: 'Kontrolli saadavust',
+      checkIn: 'Saabumine',
+      checkOut: 'Lahkumine',
+      guests: 'Külalised',
+      checkAvailability: 'Kontrolli saadavust',
+    },
+    rooms: {
+      eyebrow: 'Saadaval toad',
+      title: 'Vali tuba',
+      guestsInRoom: 'Külaliste arv selles toas',
+      maxGuests: 'Kuni {guests} külalist',
+      perNight: 'EUR / öö',
+      priceForGuests: {
+        one: '1 külalisele',
+        other: '{guests} külalisele',
+      },
+      priceForRoom: 'toa kohta',
+      available: 'Saadaval',
+      unavailable: 'Pole saadaval',
+      items: {
+        'big-hotel-room': {
+          name: 'Suur hotellituba',
+          description: 'Avar tuba perele või seltskonnale.',
+        },
+        'captains-suite': {
+          name: 'Kapteni kajut',
+          description: 'Väike privaatne tuba kahele mereäärse rahuga.',
+        },
+      },
+    },
+    sauna: {
+      eyebrow: 'Lisateenus',
+      title: 'Saunaaeg',
+      evenings: 'Õhtuid',
+      hours: 'Tunde',
+      included: 'Hinnas',
+      perHour: 'EUR / tund',
+      options: {
+        none: 'Ilma saunata',
+        evening: 'Õhtune saun',
+      },
+    },
+    extras: {
+      eyebrow: 'Lisateenus',
+      title: 'Paaditransport',
+      perPerson: 'EUR / inimene',
+      options: {
+        'boat-trip-leppneeme': {
+          name: 'Paadisõit saarele ja tagasi',
+          description: 'Leppneemest',
+        },
+      },
+    },
+    summary: {
+      eyebrow: 'Sinu peatus',
+      title: 'Broneeringu kokkuvõte',
+      dates: 'Kuupäevad',
+      nights: 'Ööd',
+      room: 'Tuba',
+      rooms: 'Toad',
+      sauna: 'Saun',
+      extras: 'Lisateenused',
+      total: 'Kokku',
+      invalidDates: 'Vali sobivad kuupäevad',
+      unavailableMessage:
+        'Üks või mitu valitud tuba pole valitud kuupäevadel saadaval. Vali teine tuba või muuda kuupäevi.',
+      capacityMessage: 'Vali selle külaliste arvu jaoks lisatube.',
+      checkout: 'Jätka maksmisega',
+      checkoutNote:
+        'Hiljem loob see nupp broneeringu hoidmise ja suunab kliendi Shopify makselehele.',
+      dateRangeConnector: '-',
+    },
+  },
+}

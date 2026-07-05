@@ -1,0 +1,184 @@
+import {
+  Badge,
+  Box,
+  Card,
+  Field,
+  Flex,
+  Heading,
+  Input,
+  Separator,
+  Stack,
+  Text,
+} from '@chakra-ui/react'
+import { getRoomNightPrice, isRoomAvailable } from '../utils/booking'
+import { Eyebrow } from './Eyebrow'
+
+export function RoomSelector({
+  booking,
+  copy,
+  maxSelectableRooms,
+  roomGuestAllocations,
+  rooms,
+  onRoomGuestChange,
+  onRoomToggle,
+}) {
+  function getPriceGuestText(guests) {
+    if (guests === 1) {
+      return copy.rooms.priceForGuests.one
+    }
+
+    return copy.rooms.priceForGuests.other.replace('{guests}', guests)
+  }
+
+  function getPriceUnitText(room, guests) {
+    if (room.priceUnit === 'room') {
+      return copy.rooms.priceForRoom
+    }
+
+    return getPriceGuestText(guests)
+  }
+
+  function selectRoomWithKeyboard(event, roomId, canAddRoom) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      if (canAddRoom) {
+        onRoomToggle(roomId)
+      }
+    }
+  }
+
+  return (
+    <>
+      <Stack gap={1} mb={4} id="rooms">
+        <Eyebrow>{copy.rooms.eyebrow}</Eyebrow>
+        <Heading as="h2" color="#0b3d4a" fontSize="3xl">
+          {copy.rooms.title}
+        </Heading>
+      </Stack>
+
+      <Stack gap={4}>
+        {rooms.map((room) => {
+          const available = isRoomAvailable(room.id, booking.checkIn, booking.checkOut)
+          const selected = booking.roomIds.includes(room.id)
+          const canAddRoom = selected || booking.roomIds.length < maxSelectableRooms
+          const roomCopy = copy.rooms.items[room.id]
+          const roomGuests = selected
+            ? Math.max(roomGuestAllocations[room.id] ?? 0, 1)
+            : Math.min(booking.guests, room.sleeps)
+          const nightPrice = getRoomNightPrice(room, roomGuests)
+
+          return (
+            <Card.Root
+              as="article"
+              bg="white"
+              borderColor={selected ? '#0f766e' : '#dbeeee'}
+              borderRadius="2xl"
+              boxShadow={selected ? '0 12px 30px rgba(18, 74, 86, 0.1)' : 'none'}
+              cursor={canAddRoom ? 'pointer' : 'not-allowed'}
+              key={room.id}
+              minH="126px"
+              opacity={canAddRoom ? 1 : 0.58}
+              overflow="hidden"
+              aria-disabled={!canAddRoom}
+              role="button"
+              tabIndex={0}
+              textAlign="left"
+              userSelect="text"
+              onClick={() => {
+                if (canAddRoom) {
+                  onRoomToggle(room.id)
+                }
+              }}
+              onKeyDown={(event) => selectRoomWithKeyboard(event, room.id, canAddRoom)}
+            >
+              <Card.Body p={0}>
+                <Flex align="stretch" direction={{ base: 'column', sm: 'row' }}>
+                  <Box
+                    aria-label={roomCopy.name}
+                    aspectRatio={{ base: '3 / 2', sm: 'auto' }}
+                    bgImage={`url(${room.image})`}
+                    bgPosition="center"
+                    bgSize="cover"
+                    flexShrink={0}
+                    role="img"
+                    w={{ base: '100%', sm: '150px', md: '170px' }}
+                  />
+                  <Box flex="1">
+                    <Flex
+                      align="stretch"
+                      direction={{ base: 'column', md: 'row' }}
+                      justify="space-between"
+                    >
+                      <Stack flex="1" gap={2} p={5} w="100%">
+                        <Flex align="center" gap="15px" wrap="wrap">
+                          <Heading as="h3" color="#102a33" fontSize="xl">
+                            {roomCopy.name}
+                          </Heading>
+                          <Badge colorPalette={available ? 'teal' : 'red'} variant="subtle">
+                            {available ? copy.rooms.available : copy.rooms.unavailable}
+                          </Badge>
+                        </Flex>
+                        <Text color="#5d737b">{roomCopy.description}</Text>
+                      </Stack>
+                      <Stack
+                        align={{ base: 'flex-start', md: 'flex-end' }}
+                        color="#4a6570"
+                        gap={1}
+                        minW="135px"
+                        pb={5}
+                        pl={5}
+                        pr={5}
+                        pt={{ base: 0, md: 5 }}
+                      >
+                        <Text whiteSpace="nowrap">
+                          {copy.rooms.maxGuests.replace('{guests}', room.sleeps)}
+                        </Text>
+                        <Text fontWeight="900" whiteSpace="nowrap">
+                          {nightPrice} {copy.rooms.perNight}
+                        </Text>
+                        <Text fontSize="sm">
+                          {getPriceUnitText(room, roomGuests)}
+                        </Text>
+                      </Stack>
+                    </Flex>
+                    {selected && (
+                      <>
+                        <Separator borderColor="#dbeeee" />
+                        <Box px={5} py={4}>
+                          <Field.Root
+                            alignItems="center"
+                            display="grid"
+                            gap="10px"
+                            gridTemplateColumns="auto 76px"
+                            justifyContent="center"
+                            w="100%"
+                          >
+                            <Field.Label textAlign="center">{copy.rooms.guestsInRoom}</Field.Label>
+                            <Input
+                              bg="#f8fcfc"
+                              borderRadius="2xl"
+                              max={Math.min(room.sleeps, booking.guests)}
+                              min="1"
+                              textAlign="center"
+                              type="number"
+                              value={roomGuests}
+                              onClick={(event) => event.stopPropagation()}
+                              onChange={(event) => {
+                                onRoomGuestChange(room.id, Number(event.target.value))
+                              }}
+                              onKeyDown={(event) => event.stopPropagation()}
+                            />
+                          </Field.Root>
+                        </Box>
+                      </>
+                    )}
+                  </Box>
+                </Flex>
+              </Card.Body>
+            </Card.Root>
+          )
+        })}
+      </Stack>
+    </>
+  )
+}
