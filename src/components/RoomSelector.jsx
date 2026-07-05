@@ -150,10 +150,10 @@ export function RoomSelector({
                             display="grid"
                             gap="10px"
                             gridTemplateColumns="auto 76px"
-                            justifyContent="center"
+                            justifyContent="start"
                             w="100%"
                           >
-                            <Field.Label textAlign="center">{copy.rooms.guestsInRoom}</Field.Label>
+                            <Field.Label textAlign="left">{copy.rooms.guestsInRoom}</Field.Label>
                             <Input
                               bg="#f8fcfc"
                               borderRadius="2xl"

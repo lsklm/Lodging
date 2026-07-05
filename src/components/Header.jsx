@@ -1,5 +1,4 @@
-import { Button, Flex, HStack, Image, Link } from '@chakra-ui/react'
-import keriLogo from '../assets/keri-logo.png'
+import { Button, Flex, HStack, Link } from '@chakra-ui/react'
 
 const languageOptions = ['et', 'en']
 
@@ -14,10 +13,7 @@ export function Header({ copy, language, onLanguageChange }) {
       py={4}
     >
       <Link href="/" color="#0b3d4a" fontSize="lg" fontWeight="700">
-        <HStack gap={3}>
-          <Image alt="Keri logo" h="32px" src={keriLogo} w="auto" />
-          Keri Magama Guesthouse
-        </HStack>
+        Keri Magama Guesthouse
       </Link>
       <HStack gap={{ base: 4, md: 5 }} wrap="wrap">
         <Link href="#rooms" color="#4a6570" fontSize="sm">
