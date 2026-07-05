@@ -18,6 +18,12 @@ export function BookingSummary({
   saunaHours,
 }) {
   const roomLabel = selectedRoomNames.length === 1 ? copy.summary.room : copy.summary.rooms
+  const eveningUnit = saunaEvenings === 1
+    ? copy.sauna.eveningSummary.one
+    : copy.sauna.eveningSummary.other
+  const hourUnit = saunaHours === 1
+    ? copy.sauna.hourSummary.one
+    : copy.sauna.hourSummary.other
   const saunaLabel = saunaEvenings > 0
     ? (
         <>
@@ -25,7 +31,7 @@ export function BookingSummary({
             {selectedSaunaLabel}
           </Text>
           <Text as="span" display="block">
-            ({saunaEvenings} {copy.sauna.evenings.toLowerCase()}, {saunaHours} {copy.sauna.hours.toLowerCase()})
+            ({saunaEvenings} {eveningUnit}, {saunaHours} {hourUnit})
           </Text>
         </>
       )

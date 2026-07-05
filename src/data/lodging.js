@@ -84,6 +84,14 @@ export const translations = {
       title: 'Sauna session',
       evenings: 'Evenings',
       hours: 'Hours',
+      eveningSummary: {
+        one: 'evening',
+        other: 'evenings',
+      },
+      hourSummary: {
+        one: 'hour',
+        other: 'hours',
+      },
       included: 'Included',
       perHour: 'EUR / hour',
       options: {
@@ -177,6 +185,14 @@ export const translations = {
       title: 'Saunaaeg',
       evenings: 'Õhtuid',
       hours: 'Tunde',
+      eveningSummary: {
+        one: 'õhtu',
+        other: 'õhtut',
+      },
+      hourSummary: {
+        one: 'tund',
+        other: 'tundi',
+      },
       included: 'Hinnas',
       perHour: 'EUR / tund',
       options: {
