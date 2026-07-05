@@ -11,9 +11,9 @@ export function BookingSummary({
   estimate,
   nights,
   roomsAvailable,
-  selectedExtraServiceNames,
   selectedRoomNames,
   selectedSaunaLabel,
+  selectedTransportName,
   saunaEvenings,
   saunaHours,
 }) {
@@ -73,14 +73,10 @@ export function BookingSummary({
               ))}
             />
             {saunaEvenings > 0 && <SummaryLine label={copy.summary.sauna} value={saunaLabel} />}
-            {selectedExtraServiceNames.length > 0 && (
+            {selectedTransportName && (
               <SummaryLine
-                label={copy.summary.extras}
-                value={selectedExtraServiceNames.map((serviceName) => (
-                  <Text as="span" display="block" key={serviceName}>
-                    {serviceName}
-                  </Text>
-                ))}
+                label={copy.summary.transport}
+                value={selectedTransportName}
               />
             )}
           </Stack>
@@ -92,11 +88,11 @@ export function BookingSummary({
             {saunaEvenings > 0 && (
               <SummaryLine label={copy.summary.sauna} nowrap value={`${estimate.saunaTotal} EUR`} />
             )}
-            {estimate.extraServicesTotal > 0 && (
+            {estimate.transportTotal > 0 && (
               <SummaryLine
-                label={copy.summary.extras}
+                label={copy.summary.transport}
                 nowrap
-                value={`${estimate.extraServicesTotal} EUR`}
+                value={`${estimate.transportTotal} EUR`}
               />
             )}
             <Flex justify="space-between" gap={4} fontSize="2xl" fontWeight="900">

@@ -29,7 +29,8 @@ export const saunaOptions = [
   { id: 'evening', price: 40 },
 ]
 
-export const extraServices = [
+export const transportOptions = [
+  { id: 'none', pricePerPerson: 0 },
   { id: 'boat-trip-leppneeme', pricePerPerson: 50 },
 ]
 
@@ -103,7 +104,7 @@ export const translations = {
         evening: 'Evening sauna',
       },
     },
-    extras: {
+    transport: {
       eyebrow: 'Extra service',
       title: 'Boat transfer',
       noTransferPrice: 'Included',
@@ -127,7 +128,7 @@ export const translations = {
       room: 'Room',
       rooms: 'Rooms',
       sauna: 'Sauna',
-      extras: 'Transport',
+      transport: 'Transport',
       total: 'Total',
       invalidDates: 'Select valid dates',
       unavailableMessage:
@@ -208,7 +209,7 @@ export const translations = {
         evening: 'Õhtune saun',
       },
     },
-    extras: {
+    transport: {
       eyebrow: 'Lisateenus',
       title: 'Paaditransport',
       noTransferPrice: 'Hinnas',
@@ -232,7 +233,7 @@ export const translations = {
       room: 'Tuba',
       rooms: 'Toad',
       sauna: 'Saun',
-      extras: 'Transport',
+      transport: 'Transport',
       total: 'Kokku',
       invalidDates: 'Vali sobivad kuupäevad',
       unavailableMessage:

@@ -1,14 +1,14 @@
 import { Box, Container, Grid } from '@chakra-ui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { BookingSummary } from './components/BookingSummary'
-import { ExtraServicesSelector } from './components/ExtraServicesSelector'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Hero } from './components/Hero'
 import { RoomSelector } from './components/RoomSelector'
 import { SaunaSelector } from './components/SaunaSelector'
 import { SearchForm } from './components/SearchForm'
-import { extraServices, rooms, saunaOptions, translations } from './data/lodging'
+import { TransportSelector } from './components/TransportSelector'
+import { rooms, saunaOptions, translations, transportOptions } from './data/lodging'
 import {
   getGuestAllocations,
   getNights,
@@ -24,6 +24,8 @@ const maxSaunaHours = 4
 const smallGroupRoomOrder = ['captains-suite']
 const largeGroupRoomOrder = ['big-hotel-room', 'captains-suite']
 const initialGuestCount = 2
+const boatTransferOption = transportOptions.find((option) => option.id === 'boat-trip-leppneeme')
+  ?? transportOptions[1]
 
 function getAutoRoomIdsForGuestCount(guestCount) {
   const roomOrder = guestCount <= 2 ? smallGroupRoomOrder : largeGroupRoomOrder
@@ -129,7 +131,7 @@ const initialBooking = {
   saunaId: 'none',
   saunaEvenings: 0,
   saunaHours: 0,
-  extraServiceIds: [],
+  transportId: 'none',
 }
 
 function App() {
@@ -148,12 +150,9 @@ function App() {
   const saunaHours = booking.saunaId === 'evening'
     ? Math.min(Math.max(booking.saunaHours, 1), maxSaunaHours)
     : 0
-  const selectedExtraServices = extraServices.filter((service) =>
-    booking.extraServiceIds.includes(service.id),
-  )
-  const selectedExtraServiceNames = selectedExtraServices.map(
-    (service) => copy.extras.options[service.id].name,
-  )
+  const selectedTransportName = booking.transportId === boatTransferOption.id
+    ? copy.transport.options[boatTransferOption.id].name
+    : null
   const selectedRoomNames = selectedRooms
     .map((room) => copy.rooms.items[room.id]?.name)
     .filter(Boolean)
@@ -207,23 +206,23 @@ function App() {
       total + getRoomNightPrice(room, roomGuestAllocations[room.id]) * nights
     ), 0)
     const saunaTotal = (selectedSauna?.price ?? 0) * saunaEvenings * saunaHours
-    const extraServicesTotal = selectedExtraServices.reduce((total, service) => (
-      total + service.pricePerPerson * booking.guests
-    ), 0)
+    const transportTotal = booking.transportId === boatTransferOption.id
+      ? boatTransferOption.pricePerPerson * booking.guests
+      : 0
 
     return {
-      extraServicesTotal,
       roomTotal,
       saunaTotal,
-      total: roomTotal + saunaTotal + extraServicesTotal,
+      total: roomTotal + saunaTotal + transportTotal,
+      transportTotal,
     }
   }, [
     booking.guests,
+    booking.transportId,
     nights,
     roomGuestAllocations,
     saunaEvenings,
     saunaHours,
-    selectedExtraServices,
     selectedRooms,
     selectedSauna,
   ])
@@ -339,20 +338,10 @@ function App() {
     })
   }
 
-  function toggleExtraService(serviceId) {
-    if (serviceId === 'none') {
-      setBooking((current) => ({
-        ...current,
-        extraServiceIds: [],
-      }))
-      return
-    }
-
+  function updateTransport(transportId) {
     setBooking((current) => ({
       ...current,
-      extraServiceIds: current.extraServiceIds.includes(serviceId)
-        ? current.extraServiceIds.filter((selectedServiceId) => selectedServiceId !== serviceId)
-        : [...current.extraServiceIds, serviceId],
+      transportId,
     }))
   }
 
@@ -399,11 +388,11 @@ function App() {
               onBookingChange={updateBooking}
               onSaunaChange={updateSauna}
             />
-            <ExtraServicesSelector
+            <TransportSelector
               booking={booking}
               copy={copy}
-              extraServices={extraServices}
-              onExtraServiceToggle={toggleExtraService}
+              transportOptions={transportOptions}
+              onTransportChange={updateTransport}
             />
           </Box>
 
@@ -415,9 +404,9 @@ function App() {
             canCheckout={canCheckout}
             enoughRoomCapacity={enoughRoomCapacity}
             roomsAvailable={roomsAvailable}
-            selectedExtraServiceNames={selectedExtraServiceNames}
             selectedRoomNames={selectedRoomNames}
             selectedSaunaLabel={selectedSaunaLabel}
+            selectedTransportName={selectedTransportName}
             saunaEvenings={saunaEvenings}
             saunaHours={saunaHours}
           />
