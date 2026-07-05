@@ -114,7 +114,7 @@ const initialBooking = {
 }
 
 function App() {
-  const [language, setLanguage] = useState('en')
+  const [language, setLanguage] = useState('et')
   const [roomsTouched, setRoomsTouched] = useState(false)
   const [booking, setBooking] = useState(initialBooking)
 
