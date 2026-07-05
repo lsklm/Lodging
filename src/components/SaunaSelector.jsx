@@ -1,6 +1,7 @@
 import { Card, Field, Flex, Grid, Heading, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 import { Eyebrow } from './Eyebrow'
+import { numberInputWidth } from './formSizing'
 import { MobileNumberStepper } from './MobileNumberStepper'
 
 export function SaunaSelector({
@@ -63,7 +64,7 @@ export function SaunaSelector({
                           min="1"
                           type="number"
                           value={eveningInput}
-                          w="76px"
+                          w={numberInputWidth}
                           onBlur={() => setEveningInput(String(booking.saunaEvenings))}
                           onClick={(event) => event.stopPropagation()}
                           onChange={(event) => {
@@ -98,7 +99,7 @@ export function SaunaSelector({
                           min="1"
                           type="number"
                           value={hourInput}
-                          w="76px"
+                          w={numberInputWidth}
                           onBlur={() => setHourInput(String(booking.saunaHours))}
                           onClick={(event) => event.stopPropagation()}
                           onChange={(event) => {

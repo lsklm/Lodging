@@ -145,7 +145,7 @@ export const translations = {
     hero: {
       imageAlt: 'Väike külalistemaja saunaga',
       eyebrow: 'Kaks tuba ja saun',
-      title: 'Broneeri rahulik peatus mere ääres.',
+      title: 'Broneeri rahulik puhkus mere ääres.',
       description:
         'Vali kuupäevad, tuba ja saunaaeg ning jätka maksmisega, kui taustasüsteem on ühendatud.',
     },
@@ -217,7 +217,7 @@ export const translations = {
       },
     },
     summary: {
-      eyebrow: 'Sinu peatus',
+      eyebrow: 'Sinu puhkus',
       title: 'Broneeringu kokkuvõte',
       dates: 'Kuupäevad',
       nights: 'Ööd',

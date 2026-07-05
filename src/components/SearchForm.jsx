@@ -1,5 +1,6 @@
 import { Box, Button, Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
+import { numberInputWidth } from './formSizing'
 import { MobileNumberStepper } from './MobileNumberStepper'
 
 export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestChange }) {
@@ -53,6 +54,7 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
                 min="1"
                 type="number"
                 value={guestInput}
+                w={numberInputWidth}
                 onBlur={() => setGuestInput(String(booking.guests))}
                 onChange={(event) => {
                   const nextValue = event.target.value

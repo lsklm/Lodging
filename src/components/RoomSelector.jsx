@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from 'react'
 import { getRoomNightPrice, isRoomAvailable } from '../utils/booking'
 import { Eyebrow } from './Eyebrow'
+import { numberInputWidth } from './formSizing'
 import { MobileNumberStepper } from './MobileNumberStepper'
 
 export function RoomSelector({
@@ -162,7 +163,7 @@ export function RoomSelector({
                             alignItems="center"
                             display="grid"
                             gap="10px"
-                            gridTemplateColumns={{ base: 'minmax(0, 1fr) auto', md: 'auto 76px' }}
+                            gridTemplateColumns={{ base: 'minmax(0, 1fr) auto', md: 'auto auto' }}
                             justifyContent="start"
                             w="100%"
                           >
@@ -173,10 +174,9 @@ export function RoomSelector({
                                 borderRadius="2xl"
                                 max={Math.min(room.sleeps, booking.guests)}
                                 min="1"
-                                textAlign="center"
                                 type="number"
                                 value={roomGuestInput}
-                                w="76px"
+                                w={numberInputWidth}
                                 onBlur={() => {
                                   setRoomGuestInputs((current) => ({
                                     ...current,
