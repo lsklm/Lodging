@@ -16,27 +16,6 @@ export function formatDisplayDate(value) {
   return `${day}.${month}.${year}`
 }
 
-export function parseDisplayDate(value) {
-  const match = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/)
-
-  if (!match) {
-    return null
-  }
-
-  const [, day, month, year] = match
-  const parsedDate = new Date(`${year}-${month}-${day}T00:00:00`)
-
-  if (
-    parsedDate.getFullYear() !== Number(year)
-    || parsedDate.getMonth() + 1 !== Number(month)
-    || parsedDate.getDate() !== Number(day)
-  ) {
-    return null
-  }
-
-  return `${year}-${month}-${day}`
-}
-
 export function getNights(checkIn, checkOut) {
   const start = toDate(checkIn)
   const end = toDate(checkOut)
