@@ -2,6 +2,11 @@ import { Card, Heading, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { Eyebrow } from './Eyebrow'
 
 export function ExtraServicesSelector({ booking, copy, extraServices, onExtraServiceToggle }) {
+  const transferOptions = [
+    { id: 'none', pricePerPerson: 0 },
+    ...extraServices,
+  ]
+
   return (
     <>
       <Stack gap={1} mb={4} mt={8}>
@@ -12,8 +17,10 @@ export function ExtraServicesSelector({ booking, copy, extraServices, onExtraSer
       </Stack>
 
       <SimpleGrid columns={{ base: 1, md: 2 }} gap={3}>
-        {extraServices.map((service) => {
-          const selected = booking.extraServiceIds.includes(service.id)
+        {transferOptions.map((service) => {
+          const selected = service.id === 'none'
+            ? booking.extraServiceIds.length === 0
+            : booking.extraServiceIds.includes(service.id)
           const serviceCopy = copy.extras.options[service.id]
 
           return (
@@ -32,9 +39,13 @@ export function ExtraServicesSelector({ booking, copy, extraServices, onExtraSer
                 <Stack gap={2}>
                   <Text fontWeight="700">{serviceCopy.name}</Text>
                   <Text color="#5d737b">{serviceCopy.description}</Text>
-                  <Text fontWeight="900">
-                    {service.pricePerPerson} {copy.extras.perPerson}
-                  </Text>
+                  {service.pricePerPerson > 0 ? (
+                    <Text fontWeight="900">
+                      {service.pricePerPerson} {copy.extras.perPerson}
+                    </Text>
+                  ) : (
+                    <Text fontWeight="900">{copy.extras.noTransferPrice}</Text>
+                  )}
                 </Stack>
               </Card.Body>
             </Card.Root>

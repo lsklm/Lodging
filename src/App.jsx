@@ -317,6 +317,14 @@ function App() {
   }
 
   function toggleExtraService(serviceId) {
+    if (serviceId === 'none') {
+      setBooking((current) => ({
+        ...current,
+        extraServiceIds: [],
+      }))
+      return
+    }
+
     setBooking((current) => ({
       ...current,
       extraServiceIds: current.extraServiceIds.includes(serviceId)

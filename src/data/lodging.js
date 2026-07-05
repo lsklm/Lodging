@@ -94,8 +94,13 @@ export const translations = {
     extras: {
       eyebrow: 'Extra service',
       title: 'Boat transfer',
+      noTransferPrice: 'Included',
       perPerson: 'EUR / person',
       options: {
+        none: {
+          name: 'No boat transfer',
+          description: 'I will arrange transport myself',
+        },
         'boat-trip-leppneeme': {
           name: 'Boat trip to the island and back',
           description: 'From Leppneeme',
@@ -182,8 +187,13 @@ export const translations = {
     extras: {
       eyebrow: 'Lisateenus',
       title: 'Paaditransport',
+      noTransferPrice: 'Hinnas',
       perPerson: 'EUR / inimene',
       options: {
+        none: {
+          name: 'Ilma paaditranspordita',
+          description: 'Korraldan transpordi ise',
+        },
         'boat-trip-leppneeme': {
           name: 'Paadisõit saarele ja tagasi',
           description: 'Leppneemest',
