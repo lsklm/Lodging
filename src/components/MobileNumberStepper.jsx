@@ -9,7 +9,6 @@ export function MobileNumberStepper({ max, min = 1, value, onChange }) {
 
   return (
     <HStack
-      display={{ base: 'flex', md: 'none' }}
       flexShrink={0}
       gap={1}
       onClick={(event) => event.stopPropagation()}

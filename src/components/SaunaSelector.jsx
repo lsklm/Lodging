@@ -53,7 +53,11 @@ export function SaunaSelector({
                   {option.price ? `${option.price} ${copy.sauna.perHour}` : copy.sauna.included}
                 </Text>
                 {option.id === 'evening' && booking.saunaId === 'evening' && (
-                  <Grid gap={3} gridTemplateColumns={{ base: '1fr', sm: '1fr 1fr' }} pt={2}>
+                  <Grid
+                    gap={2}
+                    gridTemplateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }}
+                    pt={2}
+                  >
                     <Field.Root>
                       <Field.Label>{copy.sauna.evenings}</Field.Label>
                       <Flex align="center" gap={2}>
