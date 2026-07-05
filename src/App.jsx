@@ -126,9 +126,9 @@ const initialBooking = {
   guests: initialGuestCount,
   roomIds: initialRoomIds,
   roomGuestCounts: getAutoRoomGuestCounts(initialRoomIds, initialGuestCount),
-  saunaId: 'evening',
-  saunaEvenings: 1,
-  saunaHours: 1,
+  saunaId: 'none',
+  saunaEvenings: 0,
+  saunaHours: 0,
   extraServiceIds: [],
 }
 
