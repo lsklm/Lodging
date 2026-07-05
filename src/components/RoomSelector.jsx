@@ -84,7 +84,7 @@ export function RoomSelector({
           return (
             <Card.Root
               as="article"
-              bg="white"
+              bg={selected ? '#e8f6f6' : 'white'}
               borderColor={selected ? '#0f766e' : '#dbeeee'}
               borderRadius="2xl"
               boxShadow={selected ? '0 12px 30px rgba(18, 74, 86, 0.1)' : 'none'}
