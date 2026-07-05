@@ -55,7 +55,7 @@ export function SaunaSelector({
                 {option.id === 'evening' && booking.saunaId === 'evening' && (
                   <Grid
                     gap={2}
-                    gridTemplateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }}
+                    gridTemplateColumns="repeat(auto-fit, minmax(170px, 1fr))"
                     pt={2}
                   >
                     <Field.Root>
