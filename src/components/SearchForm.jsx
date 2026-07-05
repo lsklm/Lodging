@@ -1,13 +1,34 @@
 import { Box, Button, Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
+import { formatDisplayDate, parseDisplayDate } from '../utils/booking'
 import { MobileNumberStepper } from './MobileNumberStepper'
 
 export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestChange }) {
+  const [checkInInput, setCheckInInput] = useState(formatDisplayDate(booking.checkIn))
+  const [checkOutInput, setCheckOutInput] = useState(formatDisplayDate(booking.checkOut))
   const [guestInput, setGuestInput] = useState(String(booking.guests))
+
+  useEffect(() => {
+    setCheckInInput(formatDisplayDate(booking.checkIn))
+  }, [booking.checkIn])
+
+  useEffect(() => {
+    setCheckOutInput(formatDisplayDate(booking.checkOut))
+  }, [booking.checkOut])
 
   useEffect(() => {
     setGuestInput(String(booking.guests))
   }, [booking.guests])
+
+  function updateDateInput(key, value, setValue) {
+    setValue(value)
+
+    const parsedDate = parseDisplayDate(value)
+
+    if (parsedDate) {
+      onBookingChange(key, parsedDate)
+    }
+  }
 
   return (
     <Card.Root
@@ -28,9 +49,12 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
             <Input
               bg="#f8fcfc"
               borderRadius="2xl"
-              type="date"
-              value={booking.checkIn}
-              onChange={(event) => onBookingChange('checkIn', event.target.value)}
+              inputMode="numeric"
+              placeholder="dd.mm.yyyy"
+              type="text"
+              value={checkInInput}
+              onBlur={() => setCheckInInput(formatDisplayDate(booking.checkIn))}
+              onChange={(event) => updateDateInput('checkIn', event.target.value, setCheckInInput)}
             />
           </Field.Root>
           <Field.Root>
@@ -38,9 +62,14 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
             <Input
               bg="#f8fcfc"
               borderRadius="2xl"
-              type="date"
-              value={booking.checkOut}
-              onChange={(event) => onBookingChange('checkOut', event.target.value)}
+              inputMode="numeric"
+              placeholder="dd.mm.yyyy"
+              type="text"
+              value={checkOutInput}
+              onBlur={() => setCheckOutInput(formatDisplayDate(booking.checkOut))}
+              onChange={(event) => (
+                updateDateInput('checkOut', event.target.value, setCheckOutInput)
+              )}
             />
           </Field.Root>
           <Field.Root>
