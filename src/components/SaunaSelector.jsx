@@ -63,6 +63,7 @@ export function SaunaSelector({
                           min="1"
                           type="number"
                           value={eveningInput}
+                          w="76px"
                           onBlur={() => setEveningInput(String(booking.saunaEvenings))}
                           onClick={(event) => event.stopPropagation()}
                           onChange={(event) => {
@@ -97,6 +98,7 @@ export function SaunaSelector({
                           min="1"
                           type="number"
                           value={hourInput}
+                          w="76px"
                           onBlur={() => setHourInput(String(booking.saunaHours))}
                           onClick={(event) => event.stopPropagation()}
                           onChange={(event) => {
