@@ -35,6 +35,7 @@ export const extraServices = [
 
 export const translations = {
   en: {
+    guesthouseName: 'Keri Magama Guesthouse',
     languageLabel: 'Language',
     nav: {
       rooms: 'Rooms',
@@ -136,6 +137,7 @@ export const translations = {
     },
   },
   et: {
+    guesthouseName: 'Keri Magama külalistemaja',
     languageLabel: 'Keel',
     nav: {
       rooms: 'Toad',

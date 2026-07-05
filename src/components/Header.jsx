@@ -13,7 +13,7 @@ export function Header({ copy, language, onLanguageChange }) {
       py={4}
     >
       <Link href="/" color="#0b3d4a" fontSize="lg" fontWeight="700">
-        Keri Magama Guesthouse
+        {copy.guesthouseName}
       </Link>
       <HStack gap={{ base: 4, md: 5 }} wrap="wrap">
         <Link href="#rooms" color="#4a6570" fontSize="sm">

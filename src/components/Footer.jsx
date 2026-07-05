@@ -1,6 +1,6 @@
 import { Flex, Text } from '@chakra-ui/react'
 
-export function Footer() {
+export function Footer({ copy }) {
   return (
     <Flex
       as="footer"
@@ -13,7 +13,7 @@ export function Footer() {
       pb={10}
       pt={6}
     >
-      <Text>Keri Magama Guesthouse</Text>
+      <Text>{copy.guesthouseName}</Text>
       <Text>hotel@keri.ee</Text>
     </Flex>
   )

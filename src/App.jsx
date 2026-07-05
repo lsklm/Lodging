@@ -423,7 +423,7 @@ function App() {
           />
         </Grid>
 
-        <Footer />
+        <Footer copy={copy} />
       </Container>
     </Box>
   )
