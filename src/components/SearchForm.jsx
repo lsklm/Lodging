@@ -1,10 +1,24 @@
-import { Box, Button, Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
+import { Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 import { numberInputWidth } from './formSizing'
 import { MobileNumberStepper } from './MobileNumberStepper'
 
+function getNextDate(dateValue) {
+  const [year, month, day] = dateValue.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+
+  if (!year || !month || !day || Number.isNaN(date.getTime())) {
+    return undefined
+  }
+
+  date.setUTCDate(date.getUTCDate() + 1)
+
+  return date.toISOString().slice(0, 10)
+}
+
 export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestChange }) {
   const [guestInput, setGuestInput] = useState(String(booking.guests))
+  const minimumCheckOut = getNextDate(booking.checkIn)
 
   useEffect(() => {
     setGuestInput(String(booking.guests))
@@ -23,7 +37,11 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
       zIndex={2}
     >
       <Card.Body>
-        <Grid gridTemplateColumns={{ base: '1fr', lg: 'repeat(4, 1fr) auto' }} gap={4}>
+        <Grid
+          gap={{ base: 4, lg: 12 }}
+          gridTemplateColumns={{ base: '1fr', lg: 'repeat(3, minmax(180px, 220px))' }}
+          justifyContent="center"
+        >
           <Field.Root>
             <Field.Label>{copy.form.checkIn}</Field.Label>
             <Input
@@ -39,6 +57,7 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
             <Input
               bg="#f8fcfc"
               borderRadius="2xl"
+              min={minimumCheckOut}
               type="date"
               value={booking.checkOut}
               onChange={(event) => onBookingChange('checkOut', event.target.value)}
@@ -72,10 +91,6 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
               />
             </Flex>
           </Field.Root>
-          <Box />
-          <Button alignSelf="end" bg="#0f766e" borderRadius="2xl" color="white" type="button">
-            {copy.form.checkAvailability}
-          </Button>
         </Grid>
       </Card.Body>
     </Card.Root>

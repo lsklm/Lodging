@@ -1,7 +1,7 @@
 import roomBigHotel from '../assets/room-big-hotel.jpg'
 import roomCaptainsCabin from '../assets/room-captains-cabin.jpg'
 
-export const rooms = [
+export const defaultRooms = [
   {
     id: 'big-hotel-room',
     image: roomBigHotel,
@@ -24,12 +24,12 @@ export const rooms = [
   },
 ]
 
-export const saunaOptions = [
+export const defaultSaunaOptions = [
   { id: 'none', price: 0 },
   { id: 'evening', price: 40 },
 ]
 
-export const transportOptions = [
+export const defaultTransportOptions = [
   { id: 'none', pricePerPerson: 0 },
   { id: 'boat-trip-leppneeme', pricePerPerson: 50 },
 ]
@@ -123,6 +123,11 @@ export const translations = {
     summary: {
       eyebrow: 'Your stay',
       title: 'Booking summary',
+      customerTitle: 'Contact details',
+      customerName: 'Name',
+      customerEmail: 'Email',
+      customerPhone: 'Phone',
+      customerMessage: 'Message',
       dates: 'Dates',
       nights: 'Nights',
       room: 'Room',
@@ -134,9 +139,13 @@ export const translations = {
       unavailableMessage:
         'One or more selected rooms are not available for the selected dates. Choose another room or adjust your dates.',
       capacityMessage: 'Select additional rooms for this number of guests.',
+      book: 'Book',
       checkout: 'Continue to checkout',
       checkoutNote:
-        'Later this button will create a booking hold and send the customer to Shopify checkout.',
+        'This creates a pending booking request. Payment will be added later.',
+      checkoutSubmitting: 'Sending...',
+      checkoutSuccess: 'Booking request received. We will contact you soon.',
+      checkoutError: 'Could not send the booking request. Please try again.',
       dateRangeConnector: '-',
     },
   },
@@ -228,6 +237,11 @@ export const translations = {
     summary: {
       eyebrow: 'Sinu puhkus',
       title: 'Broneeringu kokkuvõte',
+      customerTitle: 'Kontaktandmed',
+      customerName: 'Nimi',
+      customerEmail: 'E-post',
+      customerPhone: 'Telefon',
+      customerMessage: 'Sõnum',
       dates: 'Kuupäevad',
       nights: 'Ööd',
       room: 'Tuba',
@@ -239,9 +253,12 @@ export const translations = {
       unavailableMessage:
         'Üks või mitu valitud tuba pole valitud kuupäevadel saadaval. Vali teine tuba või muuda kuupäevi.',
       capacityMessage: 'Vali selle külaliste arvu jaoks lisatube.',
+      book: 'Alusta broneerimist',
       checkout: 'Jätka maksmisega',
-      checkoutNote:
-        'Hiljem loob see nupp broneeringu hoidmise ja suunab kliendi Shopify makselehele.',
+      checkoutNote: 'See saadab broneeringusoovi. Makse lisandub hiljem.',
+      checkoutSubmitting: 'Saadan...',
+      checkoutSuccess: 'Broneeringusoov on saadetud. Võtame sinuga peagi ühendust.',
+      checkoutError: 'Broneeringusoovi saatmine ebaõnnestus. Palun proovi uuesti.',
       dateRangeConnector: '-',
     },
   },

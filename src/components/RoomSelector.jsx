@@ -20,6 +20,7 @@ export function RoomSelector({
   booking,
   copy,
   maxSelectableRooms,
+  roomAvailability,
   roomGuestAllocations,
   rooms,
   onRoomGuestChange,
@@ -72,8 +73,10 @@ export function RoomSelector({
       <Stack gap={4}>
         {rooms.map((room) => {
           const available = isRoomAvailable(room.id, booking.checkIn, booking.checkOut)
+            && roomAvailability[room.id] !== false
           const selected = booking.roomIds.includes(room.id)
-          const canAddRoom = selected || booking.roomIds.length < maxSelectableRooms
+          const selectedAndAvailable = selected && available
+          const canAddRoom = selected || (available && booking.roomIds.length < maxSelectableRooms)
           const roomCopy = copy.rooms.items[room.id]
           const roomGuests = selected
             ? Math.max(roomGuestAllocations[room.id] ?? 0, 1)
@@ -84,14 +87,13 @@ export function RoomSelector({
           return (
             <Card.Root
               as="article"
-              bg={selected ? '#e8f6f6' : 'white'}
-              borderColor={selected ? '#0f766e' : '#dbeeee'}
+              bg={selectedAndAvailable ? '#e8f6f6' : 'white'}
+              borderColor={selectedAndAvailable ? '#0f766e' : '#dbeeee'}
               borderRadius="2xl"
-              boxShadow={selected ? '0 12px 30px rgba(18, 74, 86, 0.1)' : 'none'}
+              boxShadow={selectedAndAvailable ? '0 12px 30px rgba(18, 74, 86, 0.1)' : 'none'}
               cursor={canAddRoom ? 'pointer' : 'not-allowed'}
               key={room.id}
               minH="126px"
-              opacity={canAddRoom ? 1 : 0.58}
               overflow="hidden"
               aria-disabled={!canAddRoom}
               role="button"
@@ -113,6 +115,7 @@ export function RoomSelector({
                     bgImage={`url(${room.image})`}
                     bgPosition="center"
                     bgSize="cover"
+                    opacity={available ? 1 : 0.58}
                     flexShrink={0}
                     role="img"
                     w={{ base: '100%', sm: '150px', md: '170px' }}
@@ -129,25 +132,29 @@ export function RoomSelector({
                             {roomCopy.name}
                           </Heading>
                           <Badge
-                            bg={selected ? '#0f766e' : undefined}
-                            color={selected ? 'white' : undefined}
+                            bg={selectedAndAvailable ? '#0f766e' : undefined}
+                            color={selectedAndAvailable ? 'white' : undefined}
                             colorPalette={available ? 'teal' : 'red'}
-                            variant={selected ? 'solid' : 'subtle'}
+                            opacity={1}
+                            variant={selectedAndAvailable ? 'solid' : 'subtle'}
                           >
-                            {selected
-                              ? copy.rooms.selected
-                              : available
-                                ? copy.rooms.available
-                                : copy.rooms.unavailable}
+                            {!available
+                              ? copy.rooms.unavailable
+                              : selected
+                                ? copy.rooms.selected
+                                : copy.rooms.available}
                           </Badge>
                         </Flex>
-                        <Text color="#5d737b">{roomCopy.description}</Text>
+                        <Text color="#5d737b" opacity={available ? 1 : 0.58}>
+                          {roomCopy.description}
+                        </Text>
                       </Stack>
                       <Stack
                         align={{ base: 'flex-start', md: 'flex-end' }}
                         color="#4a6570"
                         gap={1}
                         minW="135px"
+                        opacity={available ? 1 : 0.58}
                         pb={5}
                         pl={5}
                         pr={5}
@@ -164,7 +171,7 @@ export function RoomSelector({
                         </Text>
                       </Stack>
                     </Flex>
-                    {selected && (
+                    {selectedAndAvailable && (
                       <>
                         <Separator borderColor="#dbeeee" />
                         <Box px={5} py={4}>

@@ -49,9 +49,11 @@ export function SaunaSelector({
             <Card.Body>
               <Stack gap={2}>
                 <Text fontWeight="700">{copy.sauna.options[option.id]}</Text>
-                <Text fontWeight="900">
-                  {option.price ? `${option.price} ${copy.sauna.perHour}` : copy.sauna.included}
-                </Text>
+                {option.price > 0 && (
+                  <Text fontWeight="900">
+                    {option.price} {copy.sauna.perHour}
+                  </Text>
+                )}
                 {option.id === 'evening' && booking.saunaId === 'evening' && (
                   <Grid
                     gap={2}

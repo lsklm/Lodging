@@ -1,4 +1,16 @@
-import { Box, Button, Card, Flex, Heading, Separator, Stack, Text } from '@chakra-ui/react'
+import {
+  Box,
+  Button,
+  Card,
+  Field,
+  Flex,
+  Heading,
+  Input,
+  Separator,
+  Stack,
+  Text,
+  Textarea,
+} from '@chakra-ui/react'
 import { formatDisplayDate } from '../utils/booking'
 import { Eyebrow } from './Eyebrow'
 import { SummaryLine } from './SummaryLine'
@@ -6,16 +18,24 @@ import { SummaryLine } from './SummaryLine'
 export function BookingSummary({
   booking,
   canCheckout,
+  canStartBooking,
+  contactFieldsVisible,
   copy,
+  customer,
   enoughRoomCapacity,
   estimate,
+  isSubmitting,
   nights,
+  onCustomerChange,
+  onSubmit,
   roomsAvailable,
   selectedRoomNames,
   selectedSaunaLabel,
   selectedTransportName,
   saunaEvenings,
   saunaHours,
+  submitError,
+  submitSuccess,
 }) {
   const roomLabel = selectedRoomNames.length === 1 ? copy.summary.room : copy.summary.rooms
   const eveningUnit = saunaEvenings === 1
@@ -39,6 +59,7 @@ export function BookingSummary({
 
   return (
     <Card.Root
+      as="form"
       alignSelf="start"
       bg="white"
       borderColor="#dbeeee"
@@ -46,6 +67,7 @@ export function BookingSummary({
       id="summary"
       position={{ base: 'static', lg: 'sticky' }}
       top="18px"
+      onSubmit={onSubmit}
     >
       <Card.Body>
         <Stack gap={5}>
@@ -64,14 +86,16 @@ export function BookingSummary({
             />
             <SummaryLine label={copy.summary.nights} value={nights || copy.summary.invalidDates} />
             <SummaryLine label={copy.form.guests} value={booking.guests} />
-            <SummaryLine
-              label={roomLabel}
-              value={selectedRoomNames.map((roomName) => (
-                <Text as="span" display="block" key={roomName}>
-                  {roomName}
-                </Text>
-              ))}
-            />
+            {selectedRoomNames.length > 0 && (
+              <SummaryLine
+                label={roomLabel}
+                value={selectedRoomNames.map((roomName) => (
+                  <Text as="span" display="block" key={roomName}>
+                    {roomName}
+                  </Text>
+                ))}
+              />
+            )}
             {saunaEvenings > 0 && <SummaryLine label={copy.summary.sauna} value={saunaLabel} />}
             {selectedTransportName && (
               <SummaryLine
@@ -84,7 +108,9 @@ export function BookingSummary({
           <Separator borderColor="#dbeeee" />
 
           <Stack gap={2}>
-            <SummaryLine label={roomLabel} nowrap value={`${estimate.roomTotal} EUR`} />
+            {selectedRoomNames.length > 0 && (
+              <SummaryLine label={roomLabel} nowrap value={`${estimate.roomTotal} EUR`} />
+            )}
             {saunaEvenings > 0 && (
               <SummaryLine label={copy.summary.sauna} nowrap value={`${estimate.saunaTotal} EUR`} />
             )}
@@ -101,6 +127,61 @@ export function BookingSummary({
             </Flex>
           </Stack>
 
+          {contactFieldsVisible && (
+            <>
+              <Separator borderColor="#dbeeee" />
+
+              <Stack gap={3}>
+                <Heading as="h3" color="#0b3d4a" fontSize="lg">
+                  {copy.summary.customerTitle}
+                </Heading>
+                <Field.Root required>
+                  <Field.Label>{copy.summary.customerName}</Field.Label>
+                  <Input
+                    bg="#f8fcfc"
+                    borderRadius="2xl"
+                    name="name"
+                    value={customer.name}
+                    onChange={(event) => onCustomerChange('name', event.target.value)}
+                  />
+                </Field.Root>
+                <Field.Root required>
+                  <Field.Label>{copy.summary.customerEmail}</Field.Label>
+                  <Input
+                    bg="#f8fcfc"
+                    borderRadius="2xl"
+                    name="email"
+                    type="email"
+                    value={customer.email}
+                    onChange={(event) => onCustomerChange('email', event.target.value)}
+                  />
+                </Field.Root>
+                <Field.Root>
+                  <Field.Label>{copy.summary.customerPhone}</Field.Label>
+                  <Input
+                    bg="#f8fcfc"
+                    borderRadius="2xl"
+                    name="phone"
+                    type="tel"
+                    value={customer.phone}
+                    onChange={(event) => onCustomerChange('phone', event.target.value)}
+                  />
+                </Field.Root>
+                <Field.Root>
+                  <Field.Label>{copy.summary.customerMessage}</Field.Label>
+                  <Textarea
+                    bg="#f8fcfc"
+                    borderRadius="2xl"
+                    name="message"
+                    rows={3}
+                    value={customer.message}
+                    onChange={(event) => onCustomerChange('message', event.target.value)}
+                  />
+                </Field.Root>
+              </Stack>
+            </>
+          )}
+
           {!roomsAvailable && (
             <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>
               <Text fontSize="sm">{copy.summary.unavailableMessage}</Text>
@@ -113,8 +194,31 @@ export function BookingSummary({
             </Box>
           )}
 
-          <Button bg="#0f766e" borderRadius="2xl" color="white" disabled={!canCheckout} w="100%">
-            {copy.summary.checkout}
+          {submitError && (
+            <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>
+              <Text fontSize="sm">{submitError}</Text>
+            </Box>
+          )}
+
+          {submitSuccess && (
+            <Box bg="#ecfdf5" borderRadius="2xl" color="#047857" p={3}>
+              <Text fontSize="sm">{copy.summary.checkoutSuccess}</Text>
+            </Box>
+          )}
+
+          <Button
+            bg="#0f766e"
+            borderRadius="2xl"
+            color="white"
+            disabled={!canStartBooking || (contactFieldsVisible && !canCheckout) || isSubmitting}
+            type="submit"
+            w="100%"
+          >
+            {isSubmitting
+              ? copy.summary.checkoutSubmitting
+              : contactFieldsVisible
+                ? copy.summary.checkout
+                : copy.summary.book}
           </Button>
           <Text color="#5d737b" fontSize="sm">
             {copy.summary.checkoutNote}
