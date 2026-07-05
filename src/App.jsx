@@ -59,6 +59,25 @@ function normalizeRoomIdsForGuestCount(guestCount, currentRoomIds) {
   return selectedRoomIds.slice(0, maxSelectableRooms)
 }
 
+function addRoomsForGuestCount(guestCount, currentRoomIds, minRoomCount = 1) {
+  const selectedRoomIds = [...currentRoomIds]
+  let selectedRooms = getSelectedRooms(rooms, selectedRoomIds)
+
+  largeGroupRoomOrder.forEach((roomId) => {
+    const hasEnoughRooms = selectedRoomIds.length >= minRoomCount
+    const hasEnoughCapacity = getRoomCapacity(selectedRooms) >= guestCount
+
+    if ((hasEnoughRooms && hasEnoughCapacity) || selectedRoomIds.includes(roomId)) {
+      return
+    }
+
+    selectedRoomIds.push(roomId)
+    selectedRooms = getSelectedRooms(rooms, selectedRoomIds)
+  })
+
+  return selectedRoomIds
+}
+
 function getAutoRoomGuestCounts(roomIds, guests) {
   return getGuestAllocations(getSelectedRooms(rooms, roomIds), guests)
 }
@@ -288,6 +307,9 @@ function App() {
     setRoomsTouched(true)
     setBooking((current) => {
       const roomGuests = Math.min(Math.max(value, 1), room.sleeps, current.guests)
+      const roomIds = roomGuests < current.guests
+        ? addRoomsForGuestCount(current.guests, current.roomIds, 2)
+        : current.roomIds
 
       if (roomGuests === current.guests && room.sleeps >= current.guests) {
         return {
@@ -306,8 +328,9 @@ function App() {
 
       return {
         ...current,
+        roomIds,
         roomGuestCounts: getNormalizedRoomGuestCounts(
-          current.roomIds,
+          roomIds,
           current.guests,
           preferredCounts,
           roomId,
