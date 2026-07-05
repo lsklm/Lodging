@@ -124,7 +124,7 @@ export const translations = {
       room: 'Room',
       rooms: 'Rooms',
       sauna: 'Sauna',
-      extras: 'Extra services',
+      extras: 'Transport',
       total: 'Total',
       invalidDates: 'Select valid dates',
       unavailableMessage:
@@ -226,7 +226,7 @@ export const translations = {
       room: 'Tuba',
       rooms: 'Toad',
       sauna: 'Saun',
-      extras: 'Lisateenused',
+      extras: 'Transport',
       total: 'Kokku',
       invalidDates: 'Vali sobivad kuupäevad',
       unavailableMessage:
