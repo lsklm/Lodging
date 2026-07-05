@@ -1,6 +1,13 @@
 import { Box, Button, Card, Field, Grid, Input } from '@chakra-ui/react'
+import { useEffect, useState } from 'react'
 
 export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestChange }) {
+  const [guestInput, setGuestInput] = useState(String(booking.guests))
+
+  useEffect(() => {
+    setGuestInput(String(booking.guests))
+  }, [booking.guests])
+
   return (
     <Card.Root
       aria-label={copy.form.searchLabel}
@@ -43,8 +50,16 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
               max={maxGuests}
               min="1"
               type="number"
-              value={booking.guests}
-              onChange={(event) => onGuestChange(Number(event.target.value))}
+              value={guestInput}
+              onBlur={() => setGuestInput(String(booking.guests))}
+              onChange={(event) => {
+                const nextValue = event.target.value
+                setGuestInput(nextValue)
+
+                if (nextValue !== '') {
+                  onGuestChange(Number(nextValue))
+                }
+              }}
             />
           </Field.Root>
           <Box />

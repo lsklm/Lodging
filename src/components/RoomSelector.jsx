@@ -10,6 +10,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react'
+import { useEffect, useState } from 'react'
 import { getRoomNightPrice, isRoomAvailable } from '../utils/booking'
 import { Eyebrow } from './Eyebrow'
 
@@ -22,6 +23,16 @@ export function RoomSelector({
   onRoomGuestChange,
   onRoomToggle,
 }) {
+  const [roomGuestInputs, setRoomGuestInputs] = useState({})
+
+  useEffect(() => {
+    setRoomGuestInputs(
+      Object.fromEntries(
+        Object.entries(roomGuestAllocations).map(([roomId, guests]) => [roomId, String(guests)]),
+      ),
+    )
+  }, [roomGuestAllocations])
+
   function getPriceGuestText(guests) {
     if (guests === 1) {
       return copy.rooms.priceForGuests.one
@@ -65,6 +76,7 @@ export function RoomSelector({
           const roomGuests = selected
             ? Math.max(roomGuestAllocations[room.id] ?? 0, 1)
             : Math.min(booking.guests, room.sleeps)
+          const roomGuestInput = roomGuestInputs[room.id] ?? String(roomGuests)
           const nightPrice = getRoomNightPrice(room, roomGuests)
 
           return (
@@ -161,10 +173,24 @@ export function RoomSelector({
                               min="1"
                               textAlign="center"
                               type="number"
-                              value={roomGuests}
+                              value={roomGuestInput}
+                              onBlur={() => {
+                                setRoomGuestInputs((current) => ({
+                                  ...current,
+                                  [room.id]: String(roomGuests),
+                                }))
+                              }}
                               onClick={(event) => event.stopPropagation()}
                               onChange={(event) => {
-                                onRoomGuestChange(room.id, Number(event.target.value))
+                                const nextValue = event.target.value
+                                setRoomGuestInputs((current) => ({
+                                  ...current,
+                                  [room.id]: nextValue,
+                                }))
+
+                                if (nextValue !== '') {
+                                  onRoomGuestChange(room.id, Number(nextValue))
+                                }
                               }}
                               onKeyDown={(event) => event.stopPropagation()}
                             />

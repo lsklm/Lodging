@@ -1,4 +1,5 @@
 import { Card, Field, Grid, Heading, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import { useEffect, useState } from 'react'
 import { Eyebrow } from './Eyebrow'
 
 export function SaunaSelector({
@@ -10,6 +11,17 @@ export function SaunaSelector({
   onBookingChange,
   onSaunaChange,
 }) {
+  const [eveningInput, setEveningInput] = useState(String(booking.saunaEvenings))
+  const [hourInput, setHourInput] = useState(String(booking.saunaHours))
+
+  useEffect(() => {
+    setEveningInput(String(booking.saunaEvenings))
+  }, [booking.saunaEvenings])
+
+  useEffect(() => {
+    setHourInput(String(booking.saunaHours))
+  }, [booking.saunaHours])
+
   return (
     <>
       <Stack gap={1} mb={4} mt={8}>
@@ -48,10 +60,18 @@ export function SaunaSelector({
                         max={Math.max(maxSaunaEvenings, 1)}
                         min="1"
                         type="number"
-                        value={booking.saunaEvenings}
+                        value={eveningInput}
+                        onBlur={() => setEveningInput(String(booking.saunaEvenings))}
                         onClick={(event) => event.stopPropagation()}
                         onChange={(event) => {
-                          const evenings = Number(event.target.value)
+                          const nextValue = event.target.value
+                          setEveningInput(nextValue)
+
+                          if (nextValue === '') {
+                            return
+                          }
+
+                          const evenings = Number(nextValue)
                           onBookingChange(
                             'saunaEvenings',
                             Math.min(Math.max(evenings, 1), Math.max(maxSaunaEvenings, 1)),
@@ -67,10 +87,18 @@ export function SaunaSelector({
                         max={maxSaunaHours}
                         min="1"
                         type="number"
-                        value={booking.saunaHours}
+                        value={hourInput}
+                        onBlur={() => setHourInput(String(booking.saunaHours))}
                         onClick={(event) => event.stopPropagation()}
                         onChange={(event) => {
-                          const hours = Number(event.target.value)
+                          const nextValue = event.target.value
+                          setHourInput(nextValue)
+
+                          if (nextValue === '') {
+                            return
+                          }
+
+                          const hours = Number(nextValue)
                           onBookingChange('saunaHours', Math.min(Math.max(hours, 1), maxSaunaHours))
                         }}
                       />
