@@ -1,5 +1,6 @@
 import { Box, Button, Card, Field, Grid, Input } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
+import { MobileNumberSlider } from './MobileNumberSlider'
 
 export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestChange }) {
   const [guestInput, setGuestInput] = useState(String(booking.guests))
@@ -60,6 +61,11 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
                   onGuestChange(Number(nextValue))
                 }
               }}
+            />
+            <MobileNumberSlider
+              max={maxGuests}
+              value={booking.guests}
+              onChange={(value) => onGuestChange(value)}
             />
           </Field.Root>
           <Box />

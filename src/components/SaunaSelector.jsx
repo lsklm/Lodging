@@ -1,6 +1,7 @@
 import { Card, Field, Grid, Heading, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 import { Eyebrow } from './Eyebrow'
+import { MobileNumberSlider } from './MobileNumberSlider'
 
 export function SaunaSelector({
   booking,
@@ -78,6 +79,11 @@ export function SaunaSelector({
                           )
                         }}
                       />
+                      <MobileNumberSlider
+                        max={Math.max(maxSaunaEvenings, 1)}
+                        value={booking.saunaEvenings}
+                        onChange={(value) => onBookingChange('saunaEvenings', value)}
+                      />
                     </Field.Root>
                     <Field.Root>
                       <Field.Label>{copy.sauna.hours}</Field.Label>
@@ -101,6 +107,11 @@ export function SaunaSelector({
                           const hours = Number(nextValue)
                           onBookingChange('saunaHours', Math.min(Math.max(hours, 1), maxSaunaHours))
                         }}
+                      />
+                      <MobileNumberSlider
+                        max={maxSaunaHours}
+                        value={booking.saunaHours}
+                        onChange={(value) => onBookingChange('saunaHours', value)}
                       />
                     </Field.Root>
                   </Grid>

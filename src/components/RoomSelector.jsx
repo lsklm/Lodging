@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from 'react'
 import { getRoomNightPrice, isRoomAvailable } from '../utils/booking'
 import { Eyebrow } from './Eyebrow'
+import { MobileNumberSlider } from './MobileNumberSlider'
 
 export function RoomSelector({
   booking,
@@ -161,7 +162,7 @@ export function RoomSelector({
                             alignItems="center"
                             display="grid"
                             gap="10px"
-                            gridTemplateColumns="auto 76px"
+                            gridTemplateColumns={{ base: 'auto 76px', md: 'auto 76px' }}
                             justifyContent="start"
                             w="100%"
                           >
@@ -194,6 +195,13 @@ export function RoomSelector({
                               }}
                               onKeyDown={(event) => event.stopPropagation()}
                             />
+                            <Box gridColumn="1 / -1">
+                              <MobileNumberSlider
+                                max={Math.min(room.sleeps, booking.guests)}
+                                value={roomGuests}
+                                onChange={(value) => onRoomGuestChange(room.id, value)}
+                              />
+                            </Box>
                           </Field.Root>
                         </Box>
                       </>
