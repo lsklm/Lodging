@@ -128,8 +128,17 @@ export function RoomSelector({
                           <Heading as="h3" color="#102a33" fontSize="xl">
                             {roomCopy.name}
                           </Heading>
-                          <Badge colorPalette={available ? 'teal' : 'red'} variant="subtle">
-                            {available ? copy.rooms.available : copy.rooms.unavailable}
+                          <Badge
+                            bg={selected ? '#0f766e' : undefined}
+                            color={selected ? 'white' : undefined}
+                            colorPalette={available ? 'teal' : 'red'}
+                            variant={selected ? 'solid' : 'subtle'}
+                          >
+                            {selected
+                              ? copy.rooms.selected
+                              : available
+                                ? copy.rooms.available
+                                : copy.rooms.unavailable}
                           </Badge>
                         </Flex>
                         <Text color="#5d737b">{roomCopy.description}</Text>

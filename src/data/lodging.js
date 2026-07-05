@@ -67,6 +67,7 @@ export const translations = {
         other: 'for {guests} people',
       },
       priceForRoom: 'for room',
+      selected: 'Selected',
       available: 'Available',
       unavailable: 'Unavailable',
       items: {
@@ -169,6 +170,7 @@ export const translations = {
         other: '{guests} külalisele',
       },
       priceForRoom: 'toa kohta',
+      selected: 'Valitud',
       available: 'Saadaval',
       unavailable: 'Pole saadaval',
       items: {
