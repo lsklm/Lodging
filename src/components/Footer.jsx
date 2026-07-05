@@ -1,4 +1,4 @@
-import { Flex, Text } from '@chakra-ui/react'
+import { Flex, Link, Text } from '@chakra-ui/react'
 
 export function Footer({ copy }) {
   return (
@@ -13,8 +13,16 @@ export function Footer({ copy }) {
       pb={10}
       pt={6}
     >
-      <Text>{copy.footerName ?? copy.guesthouseName}</Text>
-      <Text>hotel@keri.ee</Text>
+      <Text>
+        {copy.guesthouseName}
+        {' | '}
+        <Link color="#0f766e" href="https://www.keri.ee">
+          {copy.footerOrganization}
+        </Link>
+      </Text>
+      <Link color="#0f766e" href={`mailto:${copy.footerEmail}`}>
+        {copy.footerEmail}
+      </Link>
     </Flex>
   )
 }

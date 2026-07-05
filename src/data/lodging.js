@@ -36,7 +36,8 @@ export const extraServices = [
 export const translations = {
   en: {
     guesthouseName: 'Keri Magama Guesthouse',
-    footerName: 'Keri Magama Guesthouse | NGO Keri Selts',
+    footerOrganization: 'NGO Keri Selts',
+    footerEmail: 'hotel@keri.ee',
     languageLabel: 'Language',
     nav: {
       rooms: 'Rooms',
@@ -140,7 +141,8 @@ export const translations = {
   },
   et: {
     guesthouseName: 'Keri Magama külalistemaja',
-    footerName: 'Keri Magama külalistemaja | MTÜ Keri Selts',
+    footerOrganization: 'MTÜ Keri Selts',
+    footerEmail: 'hotell@keri.ee',
     languageLabel: 'Keel',
     nav: {
       rooms: 'Toad',
