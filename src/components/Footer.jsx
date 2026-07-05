@@ -13,7 +13,7 @@ export function Footer({ copy }) {
       pb={10}
       pt={6}
     >
-      <Text>{copy.guesthouseName}</Text>
+      <Text>{copy.footerName ?? copy.guesthouseName}</Text>
       <Text>hotel@keri.ee</Text>
     </Flex>
   )
