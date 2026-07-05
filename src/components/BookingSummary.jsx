@@ -72,7 +72,7 @@ export function BookingSummary({
                 </Text>
               ))}
             />
-            <SummaryLine label={copy.summary.sauna} value={saunaLabel} />
+            {saunaEvenings > 0 && <SummaryLine label={copy.summary.sauna} value={saunaLabel} />}
             {selectedExtraServiceNames.length > 0 && (
               <SummaryLine
                 label={copy.summary.extras}
@@ -89,7 +89,9 @@ export function BookingSummary({
 
           <Stack gap={2}>
             <SummaryLine label={roomLabel} nowrap value={`${estimate.roomTotal} EUR`} />
-            <SummaryLine label={copy.summary.sauna} nowrap value={`${estimate.saunaTotal} EUR`} />
+            {saunaEvenings > 0 && (
+              <SummaryLine label={copy.summary.sauna} nowrap value={`${estimate.saunaTotal} EUR`} />
+            )}
             {estimate.extraServicesTotal > 0 && (
               <SummaryLine
                 label={copy.summary.extras}
