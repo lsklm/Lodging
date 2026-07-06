@@ -1,4 +1,11 @@
 export const blockingStatuses = ['pending', 'payment_pending', 'paid', 'confirmed']
+export const activeBookingStatusCondition = `(
+  bookings.status IN ('pending', 'paid', 'confirmed')
+  OR (
+    bookings.status = 'payment_pending'
+    AND (bookings.hold_expires_at IS NULL OR bookings.hold_expires_at > UTC_TIMESTAMP())
+  )
+)`
 const maxSaunaHours = 4
 
 export function getNights(checkIn, checkOut) {
@@ -150,7 +157,6 @@ function validateRooms({ payload, rooms }) {
 
 async function validateRoomAvailability({ connection, excludeBookingId, payload }) {
   const placeholders = payload.roomIds.map(() => '?').join(', ')
-  const bookingStatusPlaceholders = blockingStatuses.map(() => '?').join(', ')
   const excludeBookingClause = excludeBookingId ? 'AND bookings.id <> ?' : ''
   const excludeBookingParams = excludeBookingId ? [excludeBookingId] : []
   const [rows] = await connection.execute(
@@ -161,7 +167,7 @@ async function validateRoomAvailability({ connection, excludeBookingId, payload 
        AND bookings.check_in < ?
        AND bookings.check_out > ?
        ${excludeBookingClause}
-       AND bookings.status IN (${bookingStatusPlaceholders})
+       AND ${activeBookingStatusCondition}
      UNION
      SELECT room_id
      FROM room_blocks
@@ -173,7 +179,6 @@ async function validateRoomAvailability({ connection, excludeBookingId, payload 
       payload.checkOut,
       payload.checkIn,
       ...excludeBookingParams,
-      ...blockingStatuses,
       ...payload.roomIds,
       payload.checkOut,
       payload.checkIn,

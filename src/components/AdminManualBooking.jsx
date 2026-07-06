@@ -476,8 +476,10 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
                   <AdminSelect value={form.status} onChange={(event) => updateForm('status', event.target.value)}>
                     <option value="confirmed">Kinnitatud</option>
                     <option value="pending">Ootel</option>
+                    <option value="payment_pending">Makse ootel</option>
                     <option value="paid">Makstud</option>
                     <option value="cancelled">Tühistatud</option>
+                    <option value="expired">Aegunud</option>
                   </AdminSelect>
                 </AdminField>
               </Grid>

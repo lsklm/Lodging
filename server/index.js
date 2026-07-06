@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { pool } from './db.js'
 import { sendBookingNotification } from './mail.js'
 import {
-  blockingStatuses,
+  activeBookingStatusCondition,
   calculateBooking,
   getNights,
   validateBookingPayload,
@@ -25,6 +25,8 @@ const siteContentFields = [
   'hero_description',
 ]
 const bookingStatuses = ['pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'expired']
+const holdMinutes = Number(process.env.BOOKING_HOLD_MINUTES ?? 15)
+const normalizedHoldMinutes = Number.isFinite(holdMinutes) && holdMinutes > 0 ? holdMinutes : 15
 
 app.use(express.json({ limit: '64kb' }))
 app.use((request, response, next) => {
@@ -372,6 +374,8 @@ app.get('/api/availability', async (request, response) => {
   }
 
   try {
+    await expireBookingHolds()
+
     const [[rooms], [blockedRooms]] = await Promise.all([
       pool.query(
         `SELECT id
@@ -385,7 +389,7 @@ app.get('/api/availability', async (request, response) => {
          INNER JOIN bookings ON bookings.id = booking_rooms.booking_id
          WHERE bookings.check_in < ?
            AND bookings.check_out > ?
-           AND bookings.status IN (${blockingStatuses.map(() => '?').join(', ')})
+           AND ${activeBookingStatusCondition}
          UNION
          SELECT DISTINCT room_id AS roomId
          FROM room_blocks
@@ -394,7 +398,6 @@ app.get('/api/availability', async (request, response) => {
         [
           checkOut,
           checkIn,
-          ...blockingStatuses,
           checkOut,
           checkIn,
         ],
@@ -430,6 +433,8 @@ app.get('/api/calendar', async (request, response) => {
   }
 
   try {
+    await expireBookingHolds()
+
     const [[rooms], [bookingRanges], [blockRanges]] = await Promise.all([
       pool.query(
         `SELECT
@@ -449,8 +454,8 @@ app.get('/api/calendar', async (request, response) => {
          INNER JOIN bookings ON bookings.id = booking_rooms.booking_id
          WHERE bookings.check_in < ?
            AND bookings.check_out > ?
-           AND bookings.status IN (${blockingStatuses.map(() => '?').join(', ')})`,
-        [end, start, ...blockingStatuses],
+           AND ${activeBookingStatusCondition}`,
+        [end, start],
       ),
       pool.query(
         `SELECT
@@ -480,6 +485,8 @@ app.get('/api/admin/bookings', requireAdmin, async (request, response) => {
   const limit = Math.min(Math.max(Number(request.query.limit ?? 50), 1), 100)
 
   try {
+    await expireBookingHolds()
+
     const [bookings] = await pool.query(
       `SELECT
         id,
@@ -501,6 +508,7 @@ app.get('/api/admin/bookings', requireAdmin, async (request, response) => {
         customer_message AS customerMessage,
         status,
         payment_status AS paymentStatus,
+        hold_expires_at AS holdExpiresAt,
         created_at AS createdAt
        FROM bookings
        ORDER BY created_at DESC, id DESC
@@ -574,6 +582,8 @@ app.get('/api/admin/bookings/:id', requireAdmin, async (request, response) => {
 
 app.get('/api/admin/booking-options', requireAdmin, async (_request, response) => {
   try {
+    await expireBookingHolds()
+
     const [[rooms], [saunaOptions], [transportOptions], [calendarBookings]] = await Promise.all([
       pool.query(
         `SELECT
@@ -606,10 +616,9 @@ app.get('/api/admin/booking-options', requireAdmin, async (_request, response) =
           DATE_FORMAT(check_out, '%Y-%m-%d') AS checkOut
          FROM bookings
          WHERE check_out >= CURDATE()
-           AND status IN (${blockingStatuses.map(() => '?').join(', ')})
+           AND ${activeBookingStatusCondition}
          ORDER BY check_in, id
          LIMIT 1`,
-        blockingStatuses,
       ),
     ])
 
@@ -625,6 +634,106 @@ app.get('/api/admin/booking-options', requireAdmin, async (_request, response) =
   } catch (error) {
     response.status(500).json({
       error: 'Could not load booking options.',
+      code: error.code,
+    })
+  }
+})
+
+app.get('/api/admin/room-blocks', requireAdmin, async (_request, response) => {
+  try {
+    const [[rooms], [blocks]] = await Promise.all([
+      pool.query(
+        `SELECT
+          id,
+          name_et AS nameEt
+         FROM rooms
+         WHERE active = 1
+         ORDER BY sort_order, id`,
+      ),
+      pool.query(
+        `SELECT
+          room_blocks.id,
+          room_blocks.room_id AS roomId,
+          rooms.name_et AS roomNameEt,
+          DATE_FORMAT(room_blocks.start_date, '%Y-%m-%d') AS startDate,
+          DATE_FORMAT(room_blocks.end_date, '%Y-%m-%d') AS endDate,
+          room_blocks.reason,
+          room_blocks.created_at AS createdAt
+         FROM room_blocks
+         INNER JOIN rooms ON rooms.id = room_blocks.room_id
+         ORDER BY room_blocks.start_date DESC, room_blocks.id DESC`,
+      ),
+    ])
+
+    response.json({ blocks, rooms })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not load room blocks.',
+      code: error.code,
+    })
+  }
+})
+
+app.post('/api/admin/room-blocks', requireAdmin, async (request, response) => {
+  const payload = request.body
+  const errors = validateRoomBlockPayload(payload)
+
+  if (errors.length > 0) {
+    response.status(400).json({ errors })
+    return
+  }
+
+  try {
+    const [[room]] = await pool.query(
+      'SELECT id FROM rooms WHERE active = 1 AND id = ? LIMIT 1',
+      [payload.roomId],
+    )
+
+    if (!room) {
+      response.status(400).json({ error: 'Room not found.' })
+      return
+    }
+
+    const [result] = await pool.execute(
+      `INSERT INTO room_blocks (room_id, start_date, end_date, reason)
+       VALUES (?, ?, ?, ?)`,
+      [
+        payload.roomId,
+        payload.startDate,
+        payload.endDate,
+        payload.reason?.trim() || null,
+      ],
+    )
+
+    response.status(201).json({ blockId: result.insertId })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not create room block.',
+      code: error.code,
+    })
+  }
+})
+
+app.delete('/api/admin/room-blocks/:id', requireAdmin, async (request, response) => {
+  const blockId = Number(request.params.id)
+
+  if (!Number.isInteger(blockId) || blockId < 1) {
+    response.status(400).json({ error: 'Invalid room block ID.' })
+    return
+  }
+
+  try {
+    const [result] = await pool.execute('DELETE FROM room_blocks WHERE id = ?', [blockId])
+
+    if (result.affectedRows === 0) {
+      response.status(404).json({ error: 'Room block not found.' })
+      return
+    }
+
+    response.json({ ok: true })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not delete room block.',
       code: error.code,
     })
   }
@@ -832,6 +941,7 @@ app.put('/api/admin/bookings/:id', requireAdmin, async (request, response) => {
            customer_email = ?,
            customer_phone = ?,
            customer_message = ?,
+           hold_expires_at = ?,
            status = ?
        WHERE id = ?`,
       [
@@ -850,6 +960,7 @@ app.put('/api/admin/bookings/:id', requireAdmin, async (request, response) => {
         customer.email ?? null,
         customer.phone ?? null,
         customer.message ?? null,
+        getHoldExpiresAt(status),
         status,
         bookingId,
       ],
@@ -977,6 +1088,7 @@ async function getAdminBooking(bookingId) {
       customer_message AS customerMessage,
       status,
       payment_status AS paymentStatus,
+      hold_expires_at AS holdExpiresAt,
       created_at AS createdAt
      FROM bookings
      WHERE id = ?
@@ -1023,6 +1135,25 @@ function formatAdminBooking(booking, roomRows) {
   }
 }
 
+function getHoldExpiresAt(status) {
+  if (status !== 'payment_pending') {
+    return null
+  }
+
+  return new Date(Date.now() + normalizedHoldMinutes * 60_000)
+}
+
+async function expireBookingHolds(connection = pool) {
+  await connection.execute(
+    `UPDATE bookings
+     SET status = 'expired',
+         payment_status = IF(payment_status = 'pending', 'failed', payment_status)
+     WHERE status = 'payment_pending'
+       AND hold_expires_at IS NOT NULL
+       AND hold_expires_at <= UTC_TIMESTAMP()`,
+  )
+}
+
 async function createBooking({ payload, status }) {
   if (!bookingStatuses.includes(status)) {
     throw new Error('Invalid booking status.')
@@ -1032,6 +1163,7 @@ async function createBooking({ payload, status }) {
 
   try {
     await connection.beginTransaction()
+    await expireBookingHolds(connection)
 
     const estimate = await calculateBooking({ connection, payload })
     const customer = payload.customer ?? {}
@@ -1052,9 +1184,10 @@ async function createBooking({ payload, status }) {
         customer_email,
         customer_phone,
         customer_message,
+        hold_expires_at,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         payload.checkIn,
         payload.checkOut,
@@ -1071,6 +1204,7 @@ async function createBooking({ payload, status }) {
         customer.email ?? null,
         customer.phone ?? null,
         customer.message ?? null,
+        getHoldExpiresAt(status),
         status,
       ],
     )
@@ -1164,6 +1298,40 @@ function validateAdminRoomPayload(payload) {
   })
 
   return errors
+}
+
+function validateRoomBlockPayload(payload) {
+  const errors = []
+
+  if (!payload || typeof payload !== 'object') {
+    return ['Room block details are required.']
+  }
+
+  if (typeof payload.roomId !== 'string' || !payload.roomId.trim()) {
+    errors.push('Room is required.')
+  }
+
+  if (!isIsoDate(payload.startDate)) {
+    errors.push('Start date must be a date in yyyy-mm-dd format.')
+  }
+
+  if (!isIsoDate(payload.endDate)) {
+    errors.push('End date must be a date in yyyy-mm-dd format.')
+  }
+
+  if (isIsoDate(payload.startDate) && isIsoDate(payload.endDate) && getNights(payload.startDate, payload.endDate) < 1) {
+    errors.push('End date must be after start date.')
+  }
+
+  if (payload.reason && payload.reason.length > 255) {
+    errors.push('Reason must be 255 characters or less.')
+  }
+
+  return errors
+}
+
+function isIsoDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 }
 
 function getSiteContent(rows) {

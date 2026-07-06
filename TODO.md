@@ -5,13 +5,13 @@
 - [ ] Integrate online payment, likely through Shopify checkout/payment.
 - [ ] Send customer confirmation email after booking request or payment.
 - [ ] Show clear payment states in the frontend: pending, paid, failed.
-- [ ] Add hold/expiry logic to prevent double-booking during payment.
+- [x] Add hold/expiry logic to prevent double-booking during payment.
 
 ## Admin
 
 - [x] Edit existing bookings.
 - [x] Change booking status from admin.
-- [ ] Block room dates manually without creating a booking.
+- [x] Block room dates manually without creating a booking.
 - [ ] Add or edit bookings directly from the calendar.
 - [ ] Search and filter bookings by date, client, room, and status.
 - [ ] Export bookings as CSV.
@@ -21,7 +21,7 @@
 - [ ] Add seasonal or date-specific prices.
 - [ ] Add minimum stay rules.
 - [ ] Support different weekday and weekend prices.
-- [ ] Manage room unavailable periods from admin.
+- [x] Manage room unavailable periods from admin.
 
 ## Content
 

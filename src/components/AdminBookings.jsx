@@ -181,7 +181,7 @@ export function AdminBookings({ apiBaseUrl }) {
       <Stack gap={4}>
         <AdminAlert>{admin.error}</AdminAlert>
 
-        <Grid alignItems="center" gap={3} gridTemplateColumns={{ base: '1fr', sm: 'auto 1fr auto' }}>
+        <Grid alignItems="center" gap={3} gridTemplateColumns={{ base: '1fr', sm: 'auto auto 1fr auto' }}>
           <Button
             bg="#0f766e"
             borderRadius="2xl"
@@ -189,6 +189,14 @@ export function AdminBookings({ apiBaseUrl }) {
             asChild
           >
             <a href="/admin/new-booking">Lisa broneering</a>
+          </Button>
+          <Button
+            bg="#0f766e"
+            borderRadius="2xl"
+            color="white"
+            asChild
+          >
+            <a href="/admin/blocks">Lisa kinnipanek</a>
           </Button>
           <Box display={{ base: 'none', sm: 'block' }} />
           <Button

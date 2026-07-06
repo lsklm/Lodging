@@ -83,12 +83,14 @@ CREATE TABLE IF NOT EXISTS bookings (
   customer_message TEXT NULL,
   status ENUM('pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'expired') NOT NULL DEFAULT 'pending',
   payment_status ENUM('none', 'pending', 'paid', 'failed', 'refunded') NOT NULL DEFAULT 'none',
+  hold_expires_at TIMESTAMP NULL,
   shopify_checkout_id VARCHAR(128) NULL,
   shopify_order_id VARCHAR(128) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY index_bookings_dates (check_in, check_out),
   KEY index_bookings_status (status),
+  KEY index_bookings_hold_expires_at (hold_expires_at),
   CONSTRAINT fk_bookings_sauna
     FOREIGN KEY (sauna_option_id) REFERENCES sauna_options (id),
   CONSTRAINT fk_bookings_transport

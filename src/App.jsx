@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AdminBookings } from './components/AdminBookings'
 import { AdminContent } from './components/AdminContent'
 import { AdminManualBooking } from './components/AdminManualBooking'
+import { AdminRoomBlocks } from './components/AdminRoomBlocks'
 import { AdminRooms } from './components/AdminRooms'
 import { AdminServices } from './components/AdminServices'
 import { BookingSummary } from './components/BookingSummary'
@@ -236,6 +237,10 @@ function App() {
 
   if (window.location.pathname.startsWith('/admin/services')) {
     return <AdminServices apiBaseUrl={apiBaseUrl} />
+  }
+
+  if (window.location.pathname.startsWith('/admin/blocks')) {
+    return <AdminRoomBlocks apiBaseUrl={apiBaseUrl} />
   }
 
   if (window.location.pathname.startsWith('/admin/rooms')) {
