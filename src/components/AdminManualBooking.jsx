@@ -61,6 +61,29 @@ function getInitialFormWithRoom(rooms) {
   }
 }
 
+function isIsoDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+}
+
+function getInitialFormFromSearch() {
+  const form = getInitialForm()
+  const searchParams = new URLSearchParams(window.location.search)
+  const checkIn = searchParams.get('checkIn')
+  const checkOut = searchParams.get('checkOut')
+
+  if (!isIsoDate(checkIn)) {
+    return form
+  }
+
+  return {
+    ...form,
+    checkIn,
+    checkOut: isIsoDate(checkOut) && getNights(checkIn, checkOut) > 0
+      ? checkOut
+      : addDays(checkIn, 1),
+  }
+}
+
 function getFormFromBooking(booking) {
   return {
     checkIn: booking.checkIn,
@@ -134,7 +157,9 @@ function getRoomGuestCountsForTotal({ currentCounts, roomIds, rooms, totalGuests
 
 export function AdminManualBooking({ apiBaseUrl, bookingId }) {
   const isEditing = Boolean(bookingId)
-  const [form, setForm] = useState(getInitialForm)
+  const [form, setForm] = useState(() => (
+    isEditing ? getInitialForm() : getInitialFormFromSearch()
+  ))
   const [rooms, setRooms] = useState([])
   const [saunaOptions, setSaunaOptions] = useState([])
   const [transportOptions, setTransportOptions] = useState([])
@@ -665,6 +690,7 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
         </Button>
         {calendarOpen && (
           <AvailabilityCalendarModal
+            adminMode
             apiBaseUrl={apiBaseUrl}
             booking={calendarBooking ?? {
               checkIn: form.checkIn,

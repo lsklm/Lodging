@@ -446,6 +446,7 @@ export function AdminBookings({ apiBaseUrl }) {
       )}
       {calendarOpen && (
         <AvailabilityCalendarModal
+          adminMode
           apiBaseUrl={apiBaseUrl}
           booking={getCalendarBookingRange(bookings)}
           copy={{

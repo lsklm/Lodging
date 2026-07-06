@@ -12,7 +12,7 @@
 - [x] Edit existing bookings.
 - [x] Change booking status from admin.
 - [x] Block room dates manually without creating a booking.
-- [ ] Add or edit bookings directly from the calendar.
+- [x] Add or edit bookings directly from the calendar.
 - [ ] Search and filter bookings by date, client, room, and status.
 - [ ] Export bookings as CSV.
 

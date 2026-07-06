@@ -447,7 +447,10 @@ app.get('/api/calendar', async (request, response) => {
       ),
       pool.query(
         `SELECT
+          bookings.id AS bookingId,
+          'booking' AS type,
           booking_rooms.room_id AS roomId,
+          bookings.customer_name AS customerName,
           DATE_FORMAT(bookings.check_in, '%Y-%m-%d') AS startDate,
           DATE_FORMAT(bookings.check_out, '%Y-%m-%d') AS endDate
          FROM booking_rooms
@@ -459,7 +462,10 @@ app.get('/api/calendar', async (request, response) => {
       ),
       pool.query(
         `SELECT
+          id AS blockId,
+          'block' AS type,
           room_id AS roomId,
+          reason,
           DATE_FORMAT(start_date, '%Y-%m-%d') AS startDate,
           DATE_FORMAT(end_date, '%Y-%m-%d') AS endDate
          FROM room_blocks

@@ -69,7 +69,20 @@ function isDateInRange(date, range) {
   return date >= range.startDate && date < range.endDate
 }
 
+function getRangeLabel(range, room, language) {
+  if (range.type === 'block') {
+    return language === 'en'
+      ? `Unavailable period - ${getRoomName(room, language)}`
+      : `Kinnipanek - ${getRoomName(room, language)}`
+  }
+
+  const customerName = range.customerName || (language === 'en' ? 'No name' : 'Nimi puudub')
+
+  return `#${range.bookingId} - ${customerName} - ${getRoomName(room, language)}`
+}
+
 export function AvailabilityCalendarModal({
+  adminMode = false,
   apiBaseUrl,
   booking,
   copy,
@@ -80,6 +93,7 @@ export function AvailabilityCalendarModal({
   const [monthStart, setMonthStart] = useState(getMonthStart(booking.checkIn))
   const [ranges, setRanges] = useState([])
   const [calendarRooms, setCalendarRooms] = useState([])
+  const [selectedDay, setSelectedDay] = useState(null)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const visibleMonthCount = useBreakpointValue({ base: 1, md: 3 }) ?? 1
@@ -98,6 +112,33 @@ export function AvailabilityCalendarModal({
       },
     ]))
   ), [effectiveRooms])
+
+  function openNewBooking(date) {
+    window.location.href = `/admin/new-booking?checkIn=${date}&checkOut=${addDays(date, 1)}`
+  }
+
+  function handleAdminDayClick(day, occupiedRanges) {
+    if (!adminMode || !day.inMonth) {
+      return
+    }
+
+    const bookingRanges = occupiedRanges.filter((range) => range.bookingId)
+
+    if (occupiedRanges.length === 0) {
+      openNewBooking(day.date)
+      return
+    }
+
+    if (bookingRanges.length === 1 && occupiedRanges.length === 1) {
+      window.location.href = `/admin/bookings/${bookingRanges[0].bookingId}/edit`
+      return
+    }
+
+    setSelectedDay({
+      date: day.date,
+      ranges: occupiedRanges,
+    })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -217,20 +258,127 @@ export function AvailabilityCalendarModal({
               <MonthCalendar
                 key={month}
                 isLoading={isLoading}
+                adminMode={adminMode}
                 language={language}
                 monthStart={month}
                 ranges={ranges}
                 roomsById={roomsById}
+                onAdminDayClick={handleAdminDayClick}
               />
             ))}
           </Grid>
         </Stack>
+        {selectedDay && (
+          <Box
+            alignItems="center"
+            bg="rgba(16, 42, 51, 0.25)"
+            display="flex"
+            inset={0}
+            justifyContent="center"
+            p={4}
+            position="fixed"
+            zIndex={31}
+            onClick={() => setSelectedDay(null)}
+          >
+            <Box
+              bg="white"
+              border="1px solid #dbeeee"
+              borderRadius="2xl"
+              maxW="520px"
+              p={5}
+              w="100%"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Stack gap={4}>
+                <Box>
+                  <Heading color="#0b3d4a" fontSize="xl">
+                    {formatDisplayDate(selectedDay.date)}
+                  </Heading>
+                  <Text color="#5d737b" fontSize="sm">
+                    Vali tegevus
+                  </Text>
+                </Box>
+
+                <Stack gap={3}>
+                  {selectedDay.ranges.map((range) => {
+                    const room = roomsById[range.roomId]
+
+                    if (!room) {
+                      return null
+                    }
+
+                    return (
+                      <Grid
+                        alignItems="center"
+                        gap={3}
+                        gridTemplateColumns={{ base: '1fr', sm: '1fr auto' }}
+                        key={`${range.type}-${range.bookingId ?? range.blockId}-${range.roomId}`}
+                      >
+                        <Box>
+                          <Text color="#0b3d4a" fontWeight="800">
+                            {getRangeLabel(range, room, language)}
+                          </Text>
+                          <Text color="#5d737b" fontSize="sm">
+                            {formatDisplayDate(range.startDate)} - {formatDisplayDate(range.endDate)}
+                            {range.reason ? `, ${range.reason}` : ''}
+                          </Text>
+                        </Box>
+                        {range.bookingId ? (
+                          <Button
+                            bg="#0f766e"
+                            borderRadius="xl"
+                            color="white"
+                            asChild
+                          >
+                            <a href={`/admin/bookings/${range.bookingId}/edit`}>Muuda</a>
+                          </Button>
+                        ) : (
+                          <Button
+                            bg="#d9f0ee"
+                            border="1px solid #8fcfca"
+                            borderRadius="xl"
+                            color="#0b3d4a"
+                            asChild
+                          >
+                            <a href="/admin/blocks">Vaata</a>
+                          </Button>
+                        )}
+                      </Grid>
+                    )
+                  })}
+                </Stack>
+
+                <Stack direction={{ base: 'column', sm: 'row' }} gap={3} justify="space-between">
+                  <Button
+                    bg="#0f766e"
+                    borderRadius="xl"
+                    color="white"
+                    onClick={() => openNewBooking(selectedDay.date)}
+                  >
+                    Lisa broneering
+                  </Button>
+                  <Button borderRadius="xl" variant="outline" onClick={() => setSelectedDay(null)}>
+                    Sulge
+                  </Button>
+                </Stack>
+              </Stack>
+            </Box>
+          </Box>
+        )}
       </Box>
     </Box>
   )
 }
 
-function MonthCalendar({ isLoading, language, monthStart, ranges, roomsById }) {
+function MonthCalendar({
+  adminMode,
+  isLoading,
+  language,
+  monthStart,
+  onAdminDayClick,
+  ranges,
+  roomsById,
+}) {
   const days = getCalendarDays(monthStart)
 
   return (
@@ -245,10 +393,15 @@ function MonthCalendar({ isLoading, language, monthStart, ranges, roomsById }) {
           </Text>
         ))}
         {days.map((day) => {
-          const occupiedRooms = ranges
-            .filter((range) => isDateInRange(day.date, range))
-            .map((range) => roomsById[range.roomId])
+          const occupiedRanges = ranges.filter((range) => isDateInRange(day.date, range))
+          const occupiedRooms = occupiedRanges
+            .map((range) => {
+              const room = roomsById[range.roomId]
+
+              return room ? { ...room, range } : null
+            })
             .filter(Boolean)
+          const isActionable = adminMode && day.inMonth
 
           return (
             <Box
@@ -261,16 +414,30 @@ function MonthCalendar({ isLoading, language, monthStart, ranges, roomsById }) {
               minH="46px"
               opacity={isLoading ? 0.55 : 1}
               p={1}
+              role={isActionable ? 'button' : undefined}
+              tabIndex={isActionable ? 0 : undefined}
               title={
-                occupiedRooms.length
-                  ? occupiedRooms.map((room) => getRoomName(room, language)).join(', ')
-                  : 'Vaba'
+                adminMode && occupiedRanges.length === 0
+                  ? 'Lisa broneering'
+                  : occupiedRooms.length
+                    ? occupiedRooms.map((room) => getRoomName(room, language)).join(', ')
+                    : 'Vaba'
               }
+              cursor={isActionable ? 'pointer' : 'default'}
+              onClick={isActionable ? () => onAdminDayClick(day, occupiedRanges) : undefined}
+              onKeyDown={(event) => {
+                if (!isActionable || (event.key !== 'Enter' && event.key !== ' ')) {
+                  return
+                }
+
+                event.preventDefault()
+                onAdminDayClick(day, occupiedRanges)
+              }}
             >
               <Text fontSize="sm" fontWeight="700">{Number(day.date.slice(8, 10))}</Text>
               <Stack direction="row" gap="2px" mt={1}>
                 {occupiedRooms.map((room) => (
-                  <Box bg={room.color} borderRadius="full" h="5px" key={room.id} flex="1" />
+                  <Box bg={room.color} borderRadius="full" h="5px" key={`${room.id}-${room.range.type}-${room.range.bookingId ?? room.range.blockId}`} flex="1" />
                 ))}
               </Stack>
             </Box>
