@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS rooms (
   id VARCHAR(64) PRIMARY KEY,
   name_en VARCHAR(160) NOT NULL,
   name_et VARCHAR(160) NOT NULL,
+  description_en VARCHAR(255) NULL,
+  description_et VARCHAR(255) NULL,
   sleeps TINYINT UNSIGNED NOT NULL,
   price_unit ENUM('guest', 'room') NOT NULL DEFAULT 'guest',
   active TINYINT(1) NOT NULL DEFAULT 1,
@@ -116,13 +118,15 @@ CREATE TABLE IF NOT EXISTS room_blocks (
   CONSTRAINT check_room_block_dates CHECK (end_date > start_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO rooms (id, name_en, name_et, sleeps, price_unit, sort_order)
+INSERT INTO rooms (id, name_en, name_et, description_en, description_et, sleeps, price_unit, sort_order)
 VALUES
-  ('big-hotel-room', 'Big hotel room', 'Suur hotellituba', 5, 'guest', 1),
-  ('captains-suite', 'Captain''s Cabin', 'Kapteni kajut', 2, 'room', 2)
+  ('big-hotel-room', 'Big hotel room', 'Suur hotellituba', 'Spacious room for a family or group.', 'Avar tuba perele või seltskonnale.', 5, 'guest', 1),
+  ('captains-cabin', 'Captain''s Cabin', 'Kapteni kajut', 'Small private room for two with quiet seaside atmosphere.', 'Väike privaatne tuba kahele mereäärse rahuga.', 2, 'room', 2)
 ON DUPLICATE KEY UPDATE
   name_en = VALUES(name_en),
   name_et = VALUES(name_et),
+  description_en = VALUES(description_en),
+  description_et = VALUES(description_et),
   sleeps = VALUES(sleeps),
   price_unit = VALUES(price_unit),
   sort_order = VALUES(sort_order);
@@ -132,7 +136,7 @@ VALUES
   ('big-hotel-room', 1, 30.00),
   ('big-hotel-room', 2, 60.00),
   ('big-hotel-room', 3, 90.00),
-  ('captains-suite', 1, 60.00)
+  ('captains-cabin', 1, 60.00)
 ON DUPLICATE KEY UPDATE
   price_per_night = VALUES(price_per_night);
 

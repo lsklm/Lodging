@@ -19,15 +19,19 @@ const indexHtmlPath = join(publicDir, 'index.html')
 
 app.use(express.json({ limit: '64kb' }))
 app.use((request, response, next) => {
-  const allowedOrigin = process.env.ALLOWED_ORIGIN
+  const allowedOrigins = (process.env.ALLOWED_ORIGIN ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+  const requestOrigin = request.headers.origin
 
-  if (allowedOrigin) {
-    response.setHeader('Access-Control-Allow-Origin', allowedOrigin)
+  if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+    response.setHeader('Access-Control-Allow-Origin', requestOrigin)
     response.setHeader('Vary', 'Origin')
   }
 
   response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-  response.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS')
+  response.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS')
 
   if (request.method === 'OPTIONS') {
     response.sendStatus(204)
@@ -59,7 +63,14 @@ app.get('/api/config', async (_request, response) => {
       [transportOptions],
     ] = await Promise.all([
       pool.query(
-        `SELECT id, sleeps, price_unit AS priceUnit
+        `SELECT
+          id,
+          name_en AS nameEn,
+          name_et AS nameEt,
+          description_en AS descriptionEn,
+          description_et AS descriptionEt,
+          sleeps,
+          price_unit AS priceUnit
          FROM rooms
          WHERE active = 1
          ORDER BY sort_order, id`,
@@ -103,6 +114,10 @@ app.get('/api/config', async (_request, response) => {
         if (room.priceUnit === 'room') {
           return {
             id: room.id,
+            nameEn: room.nameEn,
+            nameEt: room.nameEt,
+            descriptionEn: room.descriptionEn,
+            descriptionEt: room.descriptionEt,
             sleeps: Number(room.sleeps),
             priceUnit: 'room',
             price: tiers[0]?.price ?? 0,
@@ -111,6 +126,10 @@ app.get('/api/config', async (_request, response) => {
 
         return {
           id: room.id,
+          nameEn: room.nameEn,
+          nameEt: room.nameEt,
+          descriptionEn: room.descriptionEn,
+          descriptionEt: room.descriptionEt,
           sleeps: Number(room.sleeps),
           pricing: {
             type: 'guest-tiers',
@@ -265,6 +284,126 @@ app.get('/api/admin/bookings', requireAdmin, async (request, response) => {
   }
 })
 
+app.get('/api/admin/rooms', requireAdmin, async (_request, response) => {
+  try {
+    const [[rooms], [tiers]] = await Promise.all([
+      pool.query(
+        `SELECT
+          id,
+          name_en AS nameEn,
+          name_et AS nameEt,
+          description_en AS descriptionEn,
+          description_et AS descriptionEt,
+          sleeps,
+          price_unit AS priceUnit,
+          active,
+          sort_order AS sortOrder
+         FROM rooms
+         ORDER BY sort_order, id`,
+      ),
+      pool.query(
+        `SELECT
+          room_id AS roomId,
+          min_guests AS minGuests,
+          price_per_night AS price,
+          active
+         FROM room_price_tiers
+         ORDER BY room_id, min_guests`,
+      ),
+    ])
+
+    response.json({
+      rooms: rooms.map((room) => ({
+        ...room,
+        active: Boolean(room.active),
+        sleeps: Number(room.sleeps),
+        sortOrder: Number(room.sortOrder),
+        tiers: tiers
+          .filter((tier) => tier.roomId === room.id)
+          .map((tier) => ({
+            minGuests: Number(tier.minGuests),
+            price: Number(tier.price),
+            active: Boolean(tier.active),
+          })),
+      })),
+    })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not load rooms.',
+      code: error.code,
+    })
+  }
+})
+
+app.put('/api/admin/rooms/:id', requireAdmin, async (request, response) => {
+  const roomId = request.params.id
+  const payload = request.body
+  const errors = validateAdminRoomPayload(payload)
+
+  if (errors.length > 0) {
+    response.status(400).json({ errors })
+    return
+  }
+
+  const connection = await pool.getConnection()
+
+  try {
+    await connection.beginTransaction()
+
+    const [roomResult] = await connection.execute(
+      `UPDATE rooms
+       SET name_en = ?,
+           name_et = ?,
+           description_en = ?,
+           description_et = ?,
+           sleeps = ?,
+           price_unit = ?,
+           active = ?,
+           sort_order = ?
+       WHERE id = ?`,
+      [
+        payload.nameEn.trim(),
+        payload.nameEt.trim(),
+        payload.descriptionEn?.trim() || null,
+        payload.descriptionEt?.trim() || null,
+        Number(payload.sleeps),
+        payload.priceUnit,
+        payload.active ? 1 : 0,
+        Number(payload.sortOrder ?? 0),
+        roomId,
+      ],
+    )
+
+    if (roomResult.affectedRows === 0) {
+      await connection.rollback()
+      response.status(404).json({ error: 'Room not found.' })
+      return
+    }
+
+    await connection.execute('DELETE FROM room_price_tiers WHERE room_id = ?', [roomId])
+    await Promise.all(
+      payload.tiers.map((tier) => (
+        connection.execute(
+          `INSERT INTO room_price_tiers (room_id, min_guests, price_per_night, active)
+           VALUES (?, ?, ?, ?)`,
+          [roomId, Number(tier.minGuests), Number(tier.price), tier.active === false ? 0 : 1],
+        )
+      )),
+    )
+
+    await connection.commit()
+    response.json({ ok: true })
+  } catch (error) {
+    await connection.rollback()
+    response.status(500).json({
+      error: 'Could not update room.',
+      code: error.code,
+    })
+  } finally {
+    connection.release()
+  }
+})
+
 app.delete('/api/admin/bookings/:id', requireAdmin, async (request, response) => {
   const bookingId = Number(request.params.id)
 
@@ -400,6 +539,66 @@ app.use((_request, response) => {
 app.listen(port, () => {
   console.log(`Booking API listening on port ${port}`)
 })
+
+function validateAdminRoomPayload(payload) {
+  const errors = []
+
+  if (!payload || typeof payload !== 'object') {
+    return ['Room details are required.']
+  }
+
+  if (!payload.nameEn?.trim()) {
+    errors.push('English room name is required.')
+  }
+
+  if (!payload.nameEt?.trim()) {
+    errors.push('Estonian room name is required.')
+  }
+
+  if (payload.descriptionEn && payload.descriptionEn.length > 255) {
+    errors.push('English description must be 255 characters or less.')
+  }
+
+  if (payload.descriptionEt && payload.descriptionEt.length > 255) {
+    errors.push('Estonian description must be 255 characters or less.')
+  }
+
+  if (!Number.isInteger(Number(payload.sleeps)) || Number(payload.sleeps) < 1) {
+    errors.push('Room capacity must be at least 1.')
+  }
+
+  if (!['guest', 'room'].includes(payload.priceUnit)) {
+    errors.push('Price unit must be guest or room.')
+  }
+
+  if (!Array.isArray(payload.tiers) || payload.tiers.length < 1) {
+    errors.push('At least one price tier is required.')
+    return errors
+  }
+
+  const seenMinGuests = new Set()
+
+  payload.tiers.forEach((tier) => {
+    const minGuests = Number(tier.minGuests)
+    const price = Number(tier.price)
+
+    if (!Number.isInteger(minGuests) || minGuests < 1) {
+      errors.push('Each price tier must have a valid minimum guest count.')
+    }
+
+    if (!Number.isFinite(price) || price < 0) {
+      errors.push('Each price tier must have a valid price.')
+    }
+
+    if (seenMinGuests.has(minGuests)) {
+      errors.push('Price tier minimum guest counts must be unique.')
+    }
+
+    seenMinGuests.add(minGuests)
+  })
+
+  return errors
+}
 
 function requireAdmin(request, response, next) {
   const expectedUser = process.env.ADMIN_USER

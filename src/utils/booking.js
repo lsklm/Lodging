@@ -27,17 +27,8 @@ export function getNights(checkIn, checkOut) {
   return Math.round((end - start) / 86_400_000)
 }
 
-export function isRoomAvailable(roomId, checkIn, checkOut) {
-  const nights = getNights(checkIn, checkOut)
-
-  if (!nights) {
-    return false
-  }
-
-  const start = toDate(checkIn)
-  const isSaturday = start?.getDay() === 6
-
-  return !(roomId === 'captains-suite' && isSaturday)
+export function isRoomAvailable(_roomId, checkIn, checkOut) {
+  return getNights(checkIn, checkOut) > 0
 }
 
 export function getRoomCapacity(rooms) {

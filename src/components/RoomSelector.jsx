@@ -23,6 +23,7 @@ export function RoomSelector({
   roomAvailability,
   roomGuestAllocations,
   rooms,
+  language,
   onRoomGuestChange,
   onRoomToggle,
 }) {
@@ -78,6 +79,9 @@ export function RoomSelector({
           const selectedAndAvailable = selected && available
           const canAddRoom = selected || (available && booking.roomIds.length < maxSelectableRooms)
           const roomCopy = copy.rooms.items[room.id]
+          const roomName = (language === 'en' ? room.nameEn : room.nameEt) ?? roomCopy.name
+          const roomDescription = (language === 'en' ? room.descriptionEn : room.descriptionEt)
+            ?? roomCopy.description
           const roomGuests = selected
             ? Math.max(roomGuestAllocations[room.id] ?? 0, 1)
             : Math.min(booking.guests, room.sleeps)
@@ -110,7 +114,7 @@ export function RoomSelector({
               <Card.Body p={0}>
                 <Flex align="stretch" direction={{ base: 'column', sm: 'row' }}>
                   <Box
-                    aria-label={roomCopy.name}
+                    aria-label={roomName}
                     aspectRatio={{ base: '3 / 2', sm: 'auto' }}
                     bgImage={`url(${room.image})`}
                     bgPosition="center"
@@ -129,7 +133,7 @@ export function RoomSelector({
                       <Stack flex="1" gap={2} p={5} w="100%">
                         <Flex align="center" gap="15px" wrap="wrap">
                           <Heading as="h3" color="#102a33" fontSize="xl">
-                            {roomCopy.name}
+                            {roomName}
                           </Heading>
                           <Badge
                             bg={selectedAndAvailable ? '#0f766e' : undefined}
@@ -146,7 +150,7 @@ export function RoomSelector({
                           </Badge>
                         </Flex>
                         <Text color="#5d737b" opacity={available ? 1 : 0.58}>
-                          {roomCopy.description}
+                          {roomDescription}
                         </Text>
                       </Stack>
                       <Stack

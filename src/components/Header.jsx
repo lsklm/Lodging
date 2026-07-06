@@ -25,6 +25,21 @@ export function Header({ copy, language, onLanguageChange }) {
         <Link href="#contact" color="#4a6570" fontSize="sm">
           {copy.nav.contact}
         </Link>
+        <Link
+          aria-label="Admin"
+          border="1px solid #dbeeee"
+          borderRadius="full"
+          color="#4a6570"
+          display="inline-flex"
+          fontSize="sm"
+          h="32px"
+          href="/admin"
+          justifyContent="center"
+          title="Admin"
+          w="32px"
+        >
+          ⚙
+        </Link>
         <HStack
           aria-label={copy.languageLabel}
           bg="#f1fafa"

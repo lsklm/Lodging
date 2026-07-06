@@ -1,6 +1,7 @@
 import { Box, Container, Grid } from '@chakra-ui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { AdminBookings } from './components/AdminBookings'
+import { AdminRooms } from './components/AdminRooms'
 import { BookingSummary } from './components/BookingSummary'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
@@ -11,8 +12,6 @@ import { SearchForm } from './components/SearchForm'
 import { TransportSelector } from './components/TransportSelector'
 import {
   defaultRooms,
-  defaultSaunaOptions,
-  defaultTransportOptions,
   translations,
 } from './data/lodging'
 import {
@@ -26,8 +25,8 @@ import {
 } from './utils/booking'
 
 const maxSaunaHours = 4
-const smallGroupRoomOrder = ['captains-suite']
-const largeGroupRoomOrder = ['big-hotel-room', 'captains-suite']
+const smallGroupRoomOrder = ['captains-cabin']
+const largeGroupRoomOrder = ['big-hotel-room', 'captains-cabin']
 const initialGuestCount = 2
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? ''
 
@@ -165,11 +164,19 @@ function addDays(dateValue, days) {
   return date.toISOString().slice(0, 10)
 }
 
+function getDisplayRoomName(room, language, copy) {
+  return (language === 'en' ? room.nameEn : room.nameEt) ?? copy.rooms.items[room.id]?.name
+}
+
 const initialBooking = {
   ...createInitialBooking(defaultRooms),
 }
 
 function App() {
+  if (window.location.pathname.startsWith('/admin/rooms')) {
+    return <AdminRooms apiBaseUrl={apiBaseUrl} />
+  }
+
   if (window.location.pathname.startsWith('/admin')) {
     return <AdminBookings apiBaseUrl={apiBaseUrl} />
   }
@@ -181,9 +188,10 @@ function BookingApp() {
   const [language, setLanguage] = useState('et')
   const [config, setConfig] = useState({
     rooms: defaultRooms,
-    saunaOptions: defaultSaunaOptions,
-    transportOptions: defaultTransportOptions,
+    saunaOptions: [],
+    transportOptions: [],
   })
+  const [configError, setConfigError] = useState('')
   const [roomAvailability, setRoomAvailability] = useState({})
   const [roomsTouched, setRoomsTouched] = useState(false)
   const [booking, setBooking] = useState(initialBooking)
@@ -202,7 +210,7 @@ function BookingApp() {
   const copy = translations[language]
   const maxGuests = getRoomCapacity(rooms)
   const boatTransferOption = transportOptions.find((option) => option.id === 'boat-trip-leppneeme')
-    ?? transportOptions[1]
+    ?? null
   const nights = getNights(booking.checkIn, booking.checkOut)
   const selectedRooms = getSelectedRooms(rooms, booking.roomIds)
   const selectedSauna = saunaOptions.find((option) => option.id === booking.saunaId)
@@ -213,7 +221,7 @@ function BookingApp() {
   const saunaHours = booking.saunaId === 'evening'
     ? Math.min(Math.max(booking.saunaHours, 1), maxSaunaHours)
     : 0
-  const selectedTransportName = booking.transportId === boatTransferOption.id
+  const selectedTransportName = boatTransferOption && booking.transportId === boatTransferOption.id
     ? copy.transport.options[boatTransferOption.id].name
     : null
   function getEffectiveRoomAvailability(roomId) {
@@ -224,7 +232,7 @@ function BookingApp() {
   const availableSelectedRooms = selectedRooms.filter((room) => getEffectiveRoomAvailability(room.id))
   const selectedRoomNames = selectedRooms
     .filter((room) => getEffectiveRoomAvailability(room.id))
-    .map((room) => copy.rooms.items[room.id]?.name)
+    .map((room) => getDisplayRoomName(room, language, copy))
     .filter(Boolean)
   const roomGuestAllocations = getNormalizedRoomGuestCounts(
     rooms,
@@ -239,7 +247,7 @@ function BookingApp() {
   const roomsAvailable = selectedRooms.every((room) => getEffectiveRoomAvailability(room.id))
   const enoughRoomCapacity = hasEnoughRoomCapacity(selectedRooms, booking.guests)
   const customerComplete = customer.name.trim() && customer.email.trim()
-  const canStartBooking = roomsAvailable && enoughRoomCapacity
+  const canStartBooking = !configError && roomsAvailable && enoughRoomCapacity
   const canCheckout = canStartBooking && Boolean(customerComplete)
 
   useEffect(() => {
@@ -254,7 +262,7 @@ function BookingApp() {
         const response = await fetch(`${apiBaseUrl}/api/config`)
 
         if (!response.ok) {
-          return
+          throw new Error('Config request failed.')
         }
 
         const nextConfig = await response.json()
@@ -263,12 +271,21 @@ function BookingApp() {
           return
         }
 
-        const mergedRooms = mergeRoomImages(nextConfig.rooms ?? defaultRooms)
+        const mergedRooms = mergeRoomImages(nextConfig.rooms ?? [])
 
+        if (
+          mergedRooms.length === 0
+          || !nextConfig.saunaOptions?.length
+          || !nextConfig.transportOptions?.length
+        ) {
+          throw new Error('Config response is incomplete.')
+        }
+
+        setConfigError('')
         setConfig({
           rooms: mergedRooms,
-          saunaOptions: nextConfig.saunaOptions ?? defaultSaunaOptions,
-          transportOptions: nextConfig.transportOptions ?? defaultTransportOptions,
+          saunaOptions: nextConfig.saunaOptions,
+          transportOptions: nextConfig.transportOptions,
         })
         setBooking((current) => {
           const maxNextGuests = getRoomCapacity(mergedRooms)
@@ -288,7 +305,9 @@ function BookingApp() {
           }
         })
       } catch {
-        // Keep local defaults if the backend config is temporarily unavailable.
+        if (!cancelled) {
+          setConfigError(copy.form.configError)
+        }
       }
     }
 
@@ -297,7 +316,7 @@ function BookingApp() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [copy.form.configError])
 
   useEffect(() => {
     let cancelled = false
@@ -375,7 +394,7 @@ function BookingApp() {
       total + getRoomNightPrice(room, roomGuestAllocations[room.id]) * nights
     ), 0)
     const saunaTotal = (selectedSauna?.price ?? 0) * saunaEvenings * saunaHours
-    const transportTotal = booking.transportId === boatTransferOption.id
+    const transportTotal = boatTransferOption && booking.transportId === boatTransferOption.id
       ? boatTransferOption.pricePerPerson * booking.guests
       : 0
 
@@ -386,8 +405,7 @@ function BookingApp() {
       transportTotal,
     }
   }, [
-    boatTransferOption.id,
-    boatTransferOption.pricePerPerson,
+    boatTransferOption,
     booking.guests,
     booking.transportId,
     nights,
@@ -641,12 +659,19 @@ function BookingApp() {
           onGuestChange={updateGuestCount}
         />
 
-        <Grid
-          as="section"
-          gap={8}
-          gridTemplateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) 390px' }}
-          my={12}
-        >
+        {configError && (
+          <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" mt={6} p={4}>
+            {configError}
+          </Box>
+        )}
+
+        {!configError && (
+          <Grid
+            as="section"
+            gap={8}
+            gridTemplateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) 390px' }}
+            my={12}
+          >
           <Box>
             <RoomSelector
               booking={booking}
@@ -655,6 +680,7 @@ function BookingApp() {
               roomAvailability={roomAvailability}
               roomGuestAllocations={roomGuestAllocations}
               rooms={rooms}
+              language={language}
               onRoomGuestChange={updateRoomGuestCount}
               onRoomToggle={toggleRoom}
             />
@@ -697,7 +723,8 @@ function BookingApp() {
             submitError={submitError}
             submitSuccess={submitSuccess}
           />
-        </Grid>
+          </Grid>
+        )}
 
         <Footer copy={copy} />
       </Container>

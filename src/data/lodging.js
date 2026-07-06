@@ -6,32 +6,12 @@ export const defaultRooms = [
     id: 'big-hotel-room',
     image: roomBigHotel,
     sleeps: 5,
-    pricing: {
-      type: 'guest-tiers',
-      tiers: [
-        { minGuests: 1, price: 30 },
-        { minGuests: 2, price: 60 },
-        { minGuests: 3, price: 90 },
-      ],
-    },
   },
   {
-    id: 'captains-suite',
+    id: 'captains-cabin',
     image: roomCaptainsCabin,
-    priceUnit: 'room',
     sleeps: 2,
-    price: 60,
   },
-]
-
-export const defaultSaunaOptions = [
-  { id: 'none', price: 0 },
-  { id: 'evening', price: 40 },
-]
-
-export const defaultTransportOptions = [
-  { id: 'none', pricePerPerson: 0 },
-  { id: 'boat-trip-leppneeme', pricePerPerson: 50 },
 ]
 
 export const translations = {
@@ -58,6 +38,8 @@ export const translations = {
       checkOut: 'Check-out',
       guests: 'Guests',
       checkAvailability: 'Check availability',
+      configError:
+        'Could not load current prices and availability settings. Please refresh or try again later.',
     },
     rooms: {
       eyebrow: 'Available rooms',
@@ -78,7 +60,7 @@ export const translations = {
           name: 'Big hotel room',
           description: 'Large room with enough space for a group or family stay.',
         },
-        'captains-suite': {
+        'captains-cabin': {
           name: "Captain's Cabin",
           description: 'Small private room for two with a quiet coastal feel.',
         },
@@ -152,7 +134,7 @@ export const translations = {
   et: {
     guesthouseName: 'Keri Magama külalistemaja',
     footerOrganization: 'MTÜ Keri Selts',
-    footerEmail: 'hotell@keri.ee',
+    footerEmail: 'hotel@keri.ee',
     languageLabel: 'Keel',
     nav: {
       rooms: 'Toad',
@@ -172,6 +154,8 @@ export const translations = {
       checkOut: 'Lahkumine',
       guests: 'Külalised',
       checkAvailability: 'Kontrolli saadavust',
+      configError:
+        'Kehtivaid hindu ja saadavuse seadeid ei õnnestunud laadida. Palun värskenda lehte või proovi hiljem uuesti.',
     },
     rooms: {
       eyebrow: 'Saadaval toad',
@@ -192,7 +176,7 @@ export const translations = {
           name: 'Suur hotellituba',
           description: 'Avar tuba perele või seltskonnale.',
         },
-        'captains-suite': {
+        'captains-cabin': {
           name: 'Kapteni kajut',
           description: 'Väike privaatne tuba kahele mereäärse rahuga.',
         },
