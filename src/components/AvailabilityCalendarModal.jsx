@@ -1,4 +1,4 @@
-import { Box, Button, Grid, Heading, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Grid, Heading, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { formatDisplayDate } from '../utils/booking'
 
@@ -79,20 +79,25 @@ export function AvailabilityCalendarModal({
 }) {
   const [monthStart, setMonthStart] = useState(getMonthStart(booking.checkIn))
   const [ranges, setRanges] = useState([])
+  const [calendarRooms, setCalendarRooms] = useState([])
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const visibleMonthCount = useBreakpointValue({ base: 1, md: 3 }) ?? 1
+  const effectiveRooms = rooms.length > 0 ? rooms : calendarRooms
   const visibleMonths = useMemo(() => (
-    [0, 1, 2].map((monthOffset) => addMonths(monthStart, monthOffset))
-  ), [monthStart])
+    Array.from({ length: visibleMonthCount }, (_item, monthOffset) => (
+      addMonths(monthStart, monthOffset)
+    ))
+  ), [monthStart, visibleMonthCount])
   const roomsById = useMemo(() => (
-    Object.fromEntries(rooms.map((room, index) => [
+    Object.fromEntries(effectiveRooms.map((room, index) => [
       room.id,
       {
         ...room,
         color: roomColors[index % roomColors.length],
       },
     ]))
-  ), [rooms])
+  ), [effectiveRooms])
 
   useEffect(() => {
     let cancelled = false
@@ -114,10 +119,12 @@ export function AvailabilityCalendarModal({
 
         if (!cancelled) {
           setRanges(result.ranges ?? [])
+          setCalendarRooms(result.rooms ?? [])
         }
       } catch (loadError) {
         if (!cancelled) {
           setRanges([])
+          setCalendarRooms([])
           setError(loadError.message)
         }
       } finally {
@@ -189,7 +196,7 @@ export function AvailabilityCalendarModal({
                 {copy.calendar?.free ?? 'Vaba'}
               </Text>
             </Stack>
-            {rooms.map((room, index) => (
+            {effectiveRooms.map((room, index) => (
               <Stack align="center" direction="row" gap={2} key={room.id}>
                 <Box bg={roomColors[index % roomColors.length]} borderRadius="full" h="10px" w="10px" />
                 <Text color="#4a6570" fontSize="sm" whiteSpace="nowrap">
@@ -206,10 +213,9 @@ export function AvailabilityCalendarModal({
           )}
 
           <Grid gap={5} gridTemplateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }}>
-            {visibleMonths.map((month, index) => (
+            {visibleMonths.map((month) => (
               <MonthCalendar
                 key={month}
-                display={{ base: index === 0 ? 'flex' : 'none', md: 'flex' }}
                 isLoading={isLoading}
                 language={language}
                 monthStart={month}
@@ -224,11 +230,11 @@ export function AvailabilityCalendarModal({
   )
 }
 
-function MonthCalendar({ display, isLoading, language, monthStart, ranges, roomsById }) {
+function MonthCalendar({ isLoading, language, monthStart, ranges, roomsById }) {
   const days = getCalendarDays(monthStart)
 
   return (
-    <Stack display={display} gap={3}>
+    <Stack gap={3}>
       <Heading as="h3" color="#0b3d4a" fontSize="lg" textTransform="capitalize">
         {getMonthLabel(monthStart, language)}
       </Heading>

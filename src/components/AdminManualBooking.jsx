@@ -1,5 +1,5 @@
 import { Button, Flex, Grid, Heading, Stack, Text } from '@chakra-ui/react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAdminResource } from '../hooks/useAdminResource'
 import { useAdminSave } from '../hooks/useAdminSave'
 import { getNights } from '../utils/booking'
@@ -61,6 +61,28 @@ function getInitialFormWithRoom(rooms) {
   }
 }
 
+function getFormFromBooking(booking) {
+  return {
+    checkIn: booking.checkIn,
+    checkOut: booking.checkOut,
+    customer: {
+      email: booking.customerEmail ?? '',
+      message: booking.customerMessage ?? '',
+      name: booking.customerName ?? '',
+      phone: booking.customerPhone ?? '',
+    },
+    roomGuestCounts: Object.fromEntries(
+      booking.rooms.map((room) => [room.roomId, Number(room.guests)]),
+    ),
+    roomIds: booking.rooms.map((room) => room.roomId),
+    saunaEvenings: Number(booking.saunaEvenings ?? 0),
+    saunaHours: Number(booking.saunaHours ?? 0),
+    saunaId: booking.saunaId ?? 'none',
+    status: booking.status ?? 'confirmed',
+    transportId: booking.transportId ?? 'none',
+  }
+}
+
 function getTotalGuests(roomGuestCounts) {
   return Object.values(roomGuestCounts).reduce((total, guests) => total + Number(guests || 0), 0)
 }
@@ -110,13 +132,17 @@ function getRoomGuestCountsForTotal({ currentCounts, roomIds, rooms, totalGuests
   return counts
 }
 
-export function AdminManualBooking({ apiBaseUrl }) {
+export function AdminManualBooking({ apiBaseUrl, bookingId }) {
+  const isEditing = Boolean(bookingId)
   const [form, setForm] = useState(getInitialForm)
   const [rooms, setRooms] = useState([])
   const [saunaOptions, setSaunaOptions] = useState([])
   const [transportOptions, setTransportOptions] = useState([])
   const [savedMessage, setSavedMessage] = useState('')
+  const [calendarBooking, setCalendarBooking] = useState(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
+  const [loadedBookingId, setLoadedBookingId] = useState(null)
+  const [isLoadingBooking, setIsLoadingBooking] = useState(false)
 
   const handleOptionsLoaded = useCallback((result) => {
     const nextRooms = result.rooms ?? []
@@ -124,8 +150,9 @@ export function AdminManualBooking({ apiBaseUrl }) {
     setRooms(nextRooms)
     setSaunaOptions(result.saunaOptions ?? [])
     setTransportOptions(result.transportOptions ?? [])
+    setCalendarBooking(result.calendarBooking ?? null)
     setForm((current) => {
-      if (current.roomIds.length > 0 || nextRooms.length === 0) {
+      if (isEditing || current.roomIds.length > 0 || nextRooms.length === 0) {
         return current
       }
 
@@ -137,13 +164,15 @@ export function AdminManualBooking({ apiBaseUrl }) {
         roomIds: [nextRooms[0].id],
       }
     })
-  }, [])
+  }, [isEditing])
 
   const clearOptions = useCallback(() => {
     setRooms([])
     setSaunaOptions([])
     setTransportOptions([])
     setSavedMessage('')
+    setCalendarBooking(null)
+    setLoadedBookingId(null)
   }, [])
 
   const admin = useAdminResource({
@@ -156,9 +185,62 @@ export function AdminManualBooking({ apiBaseUrl }) {
   const { isSaving, saveAdminData } = useAdminSave({
     admin,
     apiBaseUrl,
-    fallbackError: 'Broneeringut ei õnnestunud lisada.',
+    fallbackError: isEditing
+      ? 'Broneeringut ei õnnestunud salvestada.'
+      : 'Broneeringut ei õnnestunud lisada.',
     path: '/api/admin/bookings',
   })
+  const {
+    authHeader,
+    isAuthenticated,
+    setError,
+  } = admin
+
+  useEffect(() => {
+    if (!isEditing || !isAuthenticated || loadedBookingId === bookingId) {
+      return undefined
+    }
+
+    let cancelled = false
+
+    async function loadBooking() {
+      setIsLoadingBooking(true)
+      setSavedMessage('')
+      setError('')
+
+      try {
+        const response = await fetch(`${apiBaseUrl}/api/admin/bookings/${bookingId}`, {
+          headers: {
+            Authorization: authHeader,
+          },
+        })
+        const result = await response.json().catch(() => ({}))
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Broneeringut ei õnnestunud laadida.')
+        }
+
+        if (!cancelled) {
+          setForm(getFormFromBooking(result.booking))
+          setLoadedBookingId(bookingId)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setError(error.message)
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingBooking(false)
+        }
+      }
+    }
+
+    loadBooking()
+
+    return () => {
+      cancelled = true
+    }
+  }, [apiBaseUrl, authHeader, bookingId, isAuthenticated, isEditing, loadedBookingId, setError])
   const totalGuests = getTotalGuests(form.roomGuestCounts)
   const selectedRoomCapacity = getSelectedRoomCapacity(rooms, form.roomIds)
   const maxSaunaEvenings = Math.max(getNights(form.checkIn, form.checkOut), 1)
@@ -229,6 +311,7 @@ export function AdminManualBooking({ apiBaseUrl }) {
     setSavedMessage('')
     setForm((current) => {
       const selected = current.roomIds.includes(room.id)
+      const totalGuests = getTotalGuests(current.roomGuestCounts)
       const roomIds = selected
         ? current.roomIds.filter((roomId) => roomId !== room.id)
         : [...current.roomIds, room.id]
@@ -236,13 +319,16 @@ export function AdminManualBooking({ apiBaseUrl }) {
 
       if (selected) {
         delete roomGuestCounts[room.id]
-      } else {
-        roomGuestCounts[room.id] = 1
       }
 
       return {
         ...current,
-        roomGuestCounts,
+        roomGuestCounts: getRoomGuestCountsForTotal({
+          currentCounts: roomGuestCounts,
+          roomIds,
+          rooms,
+          totalGuests,
+        }),
         roomIds,
       }
     })
@@ -295,11 +381,17 @@ export function AdminManualBooking({ apiBaseUrl }) {
         },
         guests: totalGuests,
       },
-      method: 'POST',
+      method: isEditing ? 'PUT' : 'POST',
       onSuccess: (result) => {
+        if (isEditing) {
+          setSavedMessage(`Broneering #${result.bookingId} salvestatud.`)
+          return
+        }
+
         setSavedMessage(`Broneering #${result.bookingId} lisatud.`)
         setForm(getInitialFormWithRoom(rooms))
       },
+      pathOverride: isEditing ? `/api/admin/bookings/${bookingId}` : undefined,
       reload: false,
     })
   }
@@ -318,32 +410,35 @@ export function AdminManualBooking({ apiBaseUrl }) {
 
   return (
     <AdminPageShell
-      activePage="new-booking"
-      subtitle="Lisa broneering käsitsi. E-kirja ei saadeta."
-      title="Lisa broneering"
+      activePage={isEditing ? 'bookings' : 'new-booking'}
+      subtitle={isEditing
+        ? 'Muuda broneeringu andmeid. E-kirja ei saadeta.'
+        : 'Lisa broneering käsitsi. E-kirja ei saadeta.'}
+      title={isEditing ? `Muuda broneeringut #${bookingId}` : 'Lisa broneering'}
       onLogout={admin.logout}
     >
       <Stack as="form" gap={4} onSubmit={submitBooking}>
         <AdminAlert>{admin.error}</AdminAlert>
         <AdminAlert tone="success">{savedMessage}</AdminAlert>
+        <AdminAlert tone="success">{isLoadingBooking ? 'Laadin broneeringut...' : ''}</AdminAlert>
+
+        <Button
+          alignSelf="flex-end"
+          bg="#d9f0ee"
+          border="1px solid #8fcfca"
+          borderRadius="2xl"
+          color="#0b3d4a"
+          onClick={() => setCalendarOpen(true)}
+        >
+          Saadavuse kalender
+        </Button>
 
         <AdminCard>
           <AdminCard.Body>
             <Stack gap={5}>
-              <Grid alignItems="center" gap={3} gridTemplateColumns={{ base: '1fr', md: '1fr auto' }}>
-                <Heading as="h2" color="#0b3d4a" fontSize="xl">
-                  Põhiandmed
-                </Heading>
-                <Button
-                  bg="#d9f0ee"
-                  border="1px solid #8fcfca"
-                  borderRadius="2xl"
-                  color="#0b3d4a"
-                  onClick={() => setCalendarOpen(true)}
-                >
-                  Saadavuse kalender
-                </Button>
-              </Grid>
+              <Heading as="h2" color="#0b3d4a" fontSize="xl">
+                Põhiandmed
+              </Heading>
               <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(4, 1fr)' }}>
                 <AdminField label="Saabumine" required>
                   <AdminInput
@@ -564,12 +659,12 @@ export function AdminManualBooking({ apiBaseUrl }) {
           loading={isSaving}
           type="submit"
         >
-          Lisa broneering
+          {isEditing ? 'Salvesta broneering' : 'Lisa broneering'}
         </Button>
         {calendarOpen && (
           <AvailabilityCalendarModal
             apiBaseUrl={apiBaseUrl}
-            booking={{
+            booking={calendarBooking ?? {
               checkIn: form.checkIn,
               checkOut: form.checkOut,
             }}

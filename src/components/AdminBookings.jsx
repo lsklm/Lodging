@@ -1,5 +1,4 @@
 import {
-  Badge,
   Box,
   Button,
   Grid,
@@ -19,11 +18,14 @@ import {
 } from '../utils/adminFormatting'
 import { AdminAlert } from './AdminAlert'
 import { AdminCard } from './AdminCard'
-import { EyeIcon, TrashIcon } from './AdminIcons'
+import { EditIcon, EyeIcon, TrashIcon } from './AdminIcons'
 import { AdminLoginCard } from './AdminLoginCard'
 import { AdminPageShell } from './AdminPageShell'
+import { AdminStatusBadge } from './AdminStatusBadge'
+import { AvailabilityCalendarModal } from './AvailabilityCalendarModal'
 
 const copy = translations.et
+const blockingBookingStatuses = ['pending', 'payment_pending', 'paid', 'confirmed']
 
 function getAdminRoomName(roomId) {
   return copy.rooms.items[roomId]?.name ?? roomId
@@ -52,19 +54,63 @@ function getAdminSaunaText(booking) {
   return `${copy.sauna.options[booking.saunaId] ?? booking.saunaId} (${booking.saunaEvenings} ${eveningUnit}, ${booking.saunaHours} ${hourUnit})`
 }
 
+function getTodayBookingRange() {
+  const checkInDate = new Date()
+  const checkOutDate = new Date(checkInDate)
+  checkOutDate.setDate(checkOutDate.getDate() + 1)
+
+  return {
+    checkIn: formatInputDate(checkInDate),
+    checkOut: formatInputDate(checkOutDate),
+  }
+}
+
+function getCalendarBookingRange(bookings) {
+  const today = formatInputDate(new Date())
+  const upcomingBookings = bookings
+    .filter((booking) => (
+      blockingBookingStatuses.includes(booking.status)
+      && booking.checkOut >= today
+    ))
+    .sort((firstBooking, secondBooking) => firstBooking.checkIn.localeCompare(secondBooking.checkIn))
+  const selectedBooking = upcomingBookings[0]
+
+  if (!selectedBooking) {
+    return getTodayBookingRange()
+  }
+
+  return {
+    checkIn: selectedBooking.checkIn,
+    checkOut: selectedBooking.checkOut,
+  }
+}
+
+function formatInputDate(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
 export function AdminBookings({ apiBaseUrl }) {
   const [bookings, setBookings] = useState([])
+  const [rooms, setRooms] = useState([])
+  const [calendarOpen, setCalendarOpen] = useState(false)
   const [expandedBookingIds, setExpandedBookingIds] = useState([])
   const [bookingToDelete, setBookingToDelete] = useState(null)
   const [deletingBookingId, setDeletingBookingId] = useState(null)
 
   const handleBookingsLoaded = useCallback((result) => {
     setBookings(result.bookings ?? [])
+    setRooms(result.rooms ?? [])
     setExpandedBookingIds([])
   }, [])
 
   const clearBookings = useCallback(() => {
     setBookings([])
+    setRooms([])
+    setCalendarOpen(false)
     setExpandedBookingIds([])
   }, [])
 
@@ -135,15 +181,27 @@ export function AdminBookings({ apiBaseUrl }) {
       <Stack gap={4}>
         <AdminAlert>{admin.error}</AdminAlert>
 
-        <Button
-          alignSelf="flex-start"
-          bg="#0f766e"
-          borderRadius="2xl"
-          color="white"
-          asChild
-        >
-          <a href="/admin/new-booking">Lisa broneering</a>
-        </Button>
+        <Grid alignItems="center" gap={3} gridTemplateColumns={{ base: '1fr', sm: 'auto 1fr auto' }}>
+          <Button
+            bg="#0f766e"
+            borderRadius="2xl"
+            color="white"
+            asChild
+          >
+            <a href="/admin/new-booking">Lisa broneering</a>
+          </Button>
+          <Box display={{ base: 'none', sm: 'block' }} />
+          <Button
+            bg="#d9f0ee"
+            border="1px solid #8fcfca"
+            borderRadius="2xl"
+            color="#0b3d4a"
+            justifySelf={{ base: 'stretch', sm: 'end' }}
+            onClick={() => setCalendarOpen(true)}
+          >
+            Saadavuse kalender
+          </Button>
+        </Grid>
 
         <AdminCard overflow="hidden">
                 {bookings.length === 0 && (
@@ -182,9 +240,7 @@ export function AdminBookings({ apiBaseUrl }) {
                                 <Table.Cell verticalAlign="middle">
                                   <Stack align="center" direction="row" gap={2}>
                                     <Text fontWeight="900">#{booking.id}</Text>
-                                    <Badge bg="#0f766e" color="white" variant="solid">
-                                      {booking.status}
-                                    </Badge>
+                                    <AdminStatusBadge status={booking.status} />
                                   </Stack>
                                 </Table.Cell>
                                 <Table.Cell maxW="220px" verticalAlign="middle">
@@ -205,6 +261,25 @@ export function AdminBookings({ apiBaseUrl }) {
                                 </Table.Cell>
                                 <Table.Cell textAlign="end" verticalAlign="middle">
                                   <Stack direction="row" gap={2} justify="flex-end">
+                                    <Button
+                                      aria-label="Muuda broneeringut"
+                                      bg="white"
+                                      borderColor="#dbeeee"
+                                      borderRadius="xl"
+                                      color="#0b3d4a"
+                                      h="32px"
+                                      minW="32px"
+                                      px={0}
+                                      size="xs"
+                                      title="Muuda broneeringut"
+                                      variant="outline"
+                                      asChild
+                                      onClick={(event) => event.stopPropagation()}
+                                    >
+                                      <a href={`/admin/bookings/${booking.id}/edit`}>
+                                        <EditIcon />
+                                      </a>
+                                    </Button>
                                     <Button
                                       aria-label={isExpanded ? 'Peida detailid' : 'Vaata detaile'}
                                       bg={isExpanded ? '#d9f0ee' : 'white'}
@@ -360,6 +435,25 @@ export function AdminBookings({ apiBaseUrl }) {
             </AdminCard.Body>
           </AdminCard>
         </Box>
+      )}
+      {calendarOpen && (
+        <AvailabilityCalendarModal
+          apiBaseUrl={apiBaseUrl}
+          booking={getCalendarBookingRange(bookings)}
+          copy={{
+            calendar: {
+              button: 'Saadavuse kalender',
+              close: 'Sulge',
+              free: 'Vaba',
+              next: 'Järgmine',
+              previous: 'Eelmine',
+              title: 'Saadavuse kalender',
+            },
+          }}
+          language="et"
+          rooms={rooms}
+          onClose={() => setCalendarOpen(false)}
+        />
       )}
     </AdminPageShell>
   )

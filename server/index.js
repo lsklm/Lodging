@@ -24,6 +24,7 @@ const siteContentFields = [
   'hero_title',
   'hero_description',
 ]
+const bookingStatuses = ['pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'expired']
 
 app.use(express.json({ limit: '64kb' }))
 app.use((request, response, next) => {
@@ -524,21 +525,19 @@ app.get('/api/admin/bookings', requireAdmin, async (request, response) => {
       )
     }
 
+    const [rooms] = await pool.query(
+      `SELECT
+        id,
+        name_en AS nameEn,
+        name_et AS nameEt
+       FROM rooms
+       WHERE active = 1
+       ORDER BY sort_order, id`,
+    )
+
     response.json({
-      bookings: bookings.map((booking) => ({
-        ...booking,
-        roomTotal: Number(booking.roomTotal),
-        saunaTotal: Number(booking.saunaTotal),
-        transportTotal: Number(booking.transportTotal),
-        totalPrice: Number(booking.totalPrice),
-        rooms: roomRows
-          .filter((room) => room.bookingId === booking.id)
-          .map((room) => ({
-            roomId: room.roomId,
-            guests: Number(room.guests),
-            nightlyPrice: Number(room.nightlyPrice),
-          })),
-      })),
+      bookings: bookings.map((booking) => formatAdminBooking(booking, roomRows)),
+      rooms,
     })
   } catch (error) {
     response.status(500).json({
@@ -548,9 +547,34 @@ app.get('/api/admin/bookings', requireAdmin, async (request, response) => {
   }
 })
 
+app.get('/api/admin/bookings/:id', requireAdmin, async (request, response) => {
+  const bookingId = Number(request.params.id)
+
+  if (!Number.isInteger(bookingId) || bookingId < 1) {
+    response.status(400).json({ error: 'Invalid booking ID.' })
+    return
+  }
+
+  try {
+    const booking = await getAdminBooking(bookingId)
+
+    if (!booking) {
+      response.status(404).json({ error: 'Booking not found.' })
+      return
+    }
+
+    response.json({ booking })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not load booking.',
+      code: error.code,
+    })
+  }
+})
+
 app.get('/api/admin/booking-options', requireAdmin, async (_request, response) => {
   try {
-    const [[rooms], [saunaOptions], [transportOptions]] = await Promise.all([
+    const [[rooms], [saunaOptions], [transportOptions], [calendarBookings]] = await Promise.all([
       pool.query(
         `SELECT
           id,
@@ -576,9 +600,21 @@ app.get('/api/admin/booking-options', requireAdmin, async (_request, response) =
          WHERE active = 1
          ORDER BY sort_order, id`,
       ),
+      pool.query(
+        `SELECT
+          DATE_FORMAT(check_in, '%Y-%m-%d') AS checkIn,
+          DATE_FORMAT(check_out, '%Y-%m-%d') AS checkOut
+         FROM bookings
+         WHERE check_out >= CURDATE()
+           AND status IN (${blockingStatuses.map(() => '?').join(', ')})
+         ORDER BY check_in, id
+         LIMIT 1`,
+        blockingStatuses,
+      ),
     ])
 
     response.json({
+      calendarBooking: calendarBookings[0] ?? null,
       rooms: rooms.map((room) => ({
         ...room,
         sleeps: Number(room.sleeps),
@@ -739,6 +775,117 @@ app.delete('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
   }
 })
 
+app.put('/api/admin/bookings/:id', requireAdmin, async (request, response) => {
+  const bookingId = Number(request.params.id)
+  const payload = request.body
+  const errors = validateBookingPayload(payload)
+  const status = payload.status ?? 'confirmed'
+
+  if (!Number.isInteger(bookingId) || bookingId < 1) {
+    response.status(400).json({ error: 'Invalid booking ID.' })
+    return
+  }
+
+  if (errors.length > 0) {
+    response.status(400).json({ errors })
+    return
+  }
+
+  if (!bookingStatuses.includes(status)) {
+    response.status(400).json({ error: 'Invalid booking status.' })
+    return
+  }
+
+  const connection = await pool.getConnection()
+
+  try {
+    await connection.beginTransaction()
+
+    const [[existingBooking]] = await connection.query(
+      'SELECT id FROM bookings WHERE id = ? LIMIT 1',
+      [bookingId],
+    )
+
+    if (!existingBooking) {
+      await connection.rollback()
+      response.status(404).json({ error: 'Booking not found.' })
+      return
+    }
+
+    const estimate = await calculateBooking({ connection, excludeBookingId: bookingId, payload })
+    const customer = payload.customer ?? {}
+
+    await connection.execute(
+      `UPDATE bookings
+       SET check_in = ?,
+           check_out = ?,
+           guests = ?,
+           sauna_option_id = ?,
+           sauna_evenings = ?,
+           sauna_hours = ?,
+           transport_option_id = ?,
+           room_total = ?,
+           sauna_total = ?,
+           transport_total = ?,
+           total_price = ?,
+           customer_name = ?,
+           customer_email = ?,
+           customer_phone = ?,
+           customer_message = ?,
+           status = ?
+       WHERE id = ?`,
+      [
+        payload.checkIn,
+        payload.checkOut,
+        payload.guests,
+        estimate.saunaOptionId,
+        estimate.sauna.evenings,
+        estimate.sauna.hours,
+        estimate.transportOptionId,
+        estimate.roomTotal,
+        estimate.saunaTotal,
+        estimate.transportTotal,
+        estimate.total,
+        customer.name ?? null,
+        customer.email ?? null,
+        customer.phone ?? null,
+        customer.message ?? null,
+        status,
+        bookingId,
+      ],
+    )
+
+    await connection.execute('DELETE FROM booking_rooms WHERE booking_id = ?', [bookingId])
+    await Promise.all(
+      estimate.bookingRooms.map((room) => (
+        connection.execute(
+          `INSERT INTO booking_rooms (booking_id, room_id, guests, nightly_price)
+           VALUES (?, ?, ?, ?)`,
+          [bookingId, room.roomId, room.guests, room.nightlyPrice],
+        )
+      )),
+    )
+
+    await connection.commit()
+
+    response.json({
+      bookingId,
+      estimate: {
+        roomTotal: estimate.roomTotal,
+        saunaTotal: estimate.saunaTotal,
+        transportTotal: estimate.transportTotal,
+        total: estimate.total,
+        currency: 'EUR',
+      },
+    })
+  } catch (error) {
+    await connection.rollback()
+    response.status(400).json({ error: error.message })
+  } finally {
+    connection.release()
+  }
+})
+
 app.post('/api/admin/bookings', requireAdmin, async (request, response) => {
   const payload = request.body
   const errors = validateBookingPayload(payload)
@@ -808,8 +955,76 @@ app.listen(port, () => {
   console.log(`Booking API listening on port ${port}`)
 })
 
+async function getAdminBooking(bookingId) {
+  const [bookings] = await pool.query(
+    `SELECT
+      id,
+      DATE_FORMAT(check_in, '%Y-%m-%d') AS checkIn,
+      DATE_FORMAT(check_out, '%Y-%m-%d') AS checkOut,
+      guests,
+      sauna_option_id AS saunaId,
+      sauna_evenings AS saunaEvenings,
+      sauna_hours AS saunaHours,
+      transport_option_id AS transportId,
+      room_total AS roomTotal,
+      sauna_total AS saunaTotal,
+      transport_total AS transportTotal,
+      total_price AS totalPrice,
+      currency,
+      customer_name AS customerName,
+      customer_email AS customerEmail,
+      customer_phone AS customerPhone,
+      customer_message AS customerMessage,
+      status,
+      payment_status AS paymentStatus,
+      created_at AS createdAt
+     FROM bookings
+     WHERE id = ?
+     LIMIT 1`,
+    [bookingId],
+  )
+
+  if (!bookings[0]) {
+    return null
+  }
+
+  const [roomRows] = await pool.query(
+    `SELECT
+      booking_id AS bookingId,
+      room_id AS roomId,
+      guests,
+      nightly_price AS nightlyPrice
+     FROM booking_rooms
+     WHERE booking_id = ?
+     ORDER BY room_id`,
+    [bookingId],
+  )
+
+  return formatAdminBooking(bookings[0], roomRows)
+}
+
+function formatAdminBooking(booking, roomRows) {
+  return {
+    ...booking,
+    guests: Number(booking.guests),
+    roomTotal: Number(booking.roomTotal),
+    saunaEvenings: Number(booking.saunaEvenings),
+    saunaHours: Number(booking.saunaHours),
+    saunaTotal: Number(booking.saunaTotal),
+    transportTotal: Number(booking.transportTotal),
+    totalPrice: Number(booking.totalPrice),
+    rooms: roomRows
+      .filter((room) => room.bookingId === booking.id)
+      .map((room) => ({
+        roomId: room.roomId,
+        guests: Number(room.guests),
+        nightlyPrice: Number(room.nightlyPrice),
+      })),
+  }
+}
+
 async function createBooking({ payload, status }) {
-  if (!['pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'expired'].includes(status)) {
+  if (!bookingStatuses.includes(status)) {
     throw new Error('Invalid booking status.')
   }
 

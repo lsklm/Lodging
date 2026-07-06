@@ -41,6 +41,26 @@ export function HomeIcon() {
   )
 }
 
+export function EditIcon() {
+  return (
+    <Box
+      as="svg"
+      aria-hidden="true"
+      fill="none"
+      h="16px"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      w="16px"
+    >
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </Box>
+  )
+}
+
 export function TrashIcon() {
   return (
     <Box

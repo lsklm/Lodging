@@ -42,7 +42,7 @@ export function validateBookingPayload(payload) {
   return errors
 }
 
-export async function calculateBooking({ connection, payload }) {
+export async function calculateBooking({ connection, excludeBookingId, payload }) {
   const nights = getNights(payload.checkIn, payload.checkOut)
   const rooms = await getRooms(connection, payload.roomIds)
   const saunaOption = await getOption(connection, 'sauna_options', payload.saunaId ?? 'none')
@@ -53,7 +53,7 @@ export async function calculateBooking({ connection, payload }) {
   )
 
   validateRooms({ payload, rooms })
-  await validateRoomAvailability({ connection, payload })
+  await validateRoomAvailability({ connection, excludeBookingId, payload })
 
   const bookingRooms = await Promise.all(
     rooms.map(async (room) => {
@@ -148,9 +148,11 @@ function validateRooms({ payload, rooms }) {
   }
 }
 
-async function validateRoomAvailability({ connection, payload }) {
+async function validateRoomAvailability({ connection, excludeBookingId, payload }) {
   const placeholders = payload.roomIds.map(() => '?').join(', ')
   const bookingStatusPlaceholders = blockingStatuses.map(() => '?').join(', ')
+  const excludeBookingClause = excludeBookingId ? 'AND bookings.id <> ?' : ''
+  const excludeBookingParams = excludeBookingId ? [excludeBookingId] : []
   const [rows] = await connection.execute(
     `SELECT booking_rooms.room_id
      FROM booking_rooms
@@ -158,6 +160,7 @@ async function validateRoomAvailability({ connection, payload }) {
      WHERE booking_rooms.room_id IN (${placeholders})
        AND bookings.check_in < ?
        AND bookings.check_out > ?
+       ${excludeBookingClause}
        AND bookings.status IN (${bookingStatusPlaceholders})
      UNION
      SELECT room_id
@@ -169,6 +172,7 @@ async function validateRoomAvailability({ connection, payload }) {
       ...payload.roomIds,
       payload.checkOut,
       payload.checkIn,
+      ...excludeBookingParams,
       ...blockingStatuses,
       ...payload.roomIds,
       payload.checkOut,

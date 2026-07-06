@@ -130,9 +130,15 @@ function getNormalizedRoomGuestCounts(rooms, roomIds, guests, preferredCounts = 
 function createInitialBooking(rooms) {
   const initialRoomIds = getAutoRoomIdsForGuestCount(rooms, initialGuestCount)
 
+  const checkInDate = new Date()
+  const checkIn = formatInputDate(checkInDate)
+  const checkOutDate = new Date(checkInDate)
+  checkOutDate.setDate(checkOutDate.getDate() + 1)
+  const checkOut = formatInputDate(checkOutDate)
+
   return {
-    checkIn: '2026-08-14',
-    checkOut: '2026-08-16',
+    checkIn,
+    checkOut,
     guests: initialGuestCount,
     roomIds: initialRoomIds,
     roomGuestCounts: getAutoRoomGuestCounts(rooms, initialRoomIds, initialGuestCount),
@@ -141,6 +147,14 @@ function createInitialBooking(rooms) {
     saunaHours: 0,
     transportId: 'none',
   }
+}
+
+function formatInputDate(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
 }
 
 function mergeRoomImages(rooms) {
@@ -201,6 +215,17 @@ const initialBooking = {
 }
 
 function App() {
+  const bookingEditMatch = window.location.pathname.match(/^\/admin\/bookings\/(\d+)\/edit$/)
+
+  if (bookingEditMatch) {
+    return (
+      <AdminManualBooking
+        apiBaseUrl={apiBaseUrl}
+        bookingId={Number(bookingEditMatch[1])}
+      />
+    )
+  }
+
   if (window.location.pathname.startsWith('/admin/new-booking')) {
     return <AdminManualBooking apiBaseUrl={apiBaseUrl} />
   }

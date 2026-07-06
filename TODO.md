@@ -9,8 +9,8 @@
 
 ## Admin
 
-- [ ] Edit existing bookings.
-- [ ] Change booking status from admin.
+- [x] Edit existing bookings.
+- [x] Change booking status from admin.
 - [ ] Block room dates manually without creating a booking.
 - [ ] Add or edit bookings directly from the calendar.
 - [ ] Search and filter bookings by date, client, room, and status.
