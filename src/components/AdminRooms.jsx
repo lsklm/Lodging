@@ -1,29 +1,19 @@
 import {
   Box,
   Button,
-  Card,
-  Container,
-  Field,
   Grid,
   Heading,
-  Input,
   Stack,
-  Text,
-  Textarea,
 } from '@chakra-ui/react'
-import { useCallback, useEffect, useState } from 'react'
-import { AdminMenu } from './AdminMenu'
-
-function getInitialCredentials() {
-  return {
-    user: sessionStorage.getItem('adminUser') ?? '',
-    password: sessionStorage.getItem('adminPassword') ?? '',
-  }
-}
-
-function getAdminAuthHeader(credentials) {
-  return `Basic ${btoa(`${credentials.user}:${credentials.password}`)}`
-}
+import { useCallback, useState } from 'react'
+import { useAdminResource } from '../hooks/useAdminResource'
+import { useAdminSave } from '../hooks/useAdminSave'
+import { AdminAlert } from './AdminAlert'
+import { AdminCard } from './AdminCard'
+import { AdminField, AdminInput, AdminSelect, AdminTextarea } from './AdminFields'
+import { AdminLoginCard } from './AdminLoginCard'
+import { AdminPageShell } from './AdminPageShell'
+import { AdminSwitch } from './AdminSwitch'
 
 function normalizeRoom(room) {
   return {
@@ -64,70 +54,29 @@ function getRoomPayload(room) {
 }
 
 export function AdminRooms({ apiBaseUrl }) {
-  const [credentials, setCredentials] = useState(getInitialCredentials)
   const [rooms, setRooms] = useState([])
-  const [error, setError] = useState('')
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
   const [savingRoomId, setSavingRoomId] = useState(null)
 
-  const loadRooms = useCallback(async (nextCredentials) => {
-    setIsLoading(true)
-    setError('')
+  const handleRoomsLoaded = useCallback((result) => {
+    setRooms((result.rooms ?? []).map(normalizeRoom))
+  }, [])
 
-    try {
-      const response = await fetch(`${apiBaseUrl}/api/admin/rooms`, {
-        headers: {
-          Authorization: getAdminAuthHeader(nextCredentials),
-        },
-      })
-      const result = await response.json().catch(() => ({}))
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Tube ei õnnestunud laadida.')
-      }
-
-      sessionStorage.setItem('adminUser', nextCredentials.user)
-      sessionStorage.setItem('adminPassword', nextCredentials.password)
-      setCredentials(nextCredentials)
-      setIsAuthenticated(true)
-      setRooms((result.rooms ?? []).map(normalizeRoom))
-    } catch (loadError) {
-      setIsAuthenticated(false)
-      setRooms([])
-      setError(loadError.message)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [apiBaseUrl])
-
-  useEffect(() => {
-    const savedCredentials = getInitialCredentials()
-
-    if (savedCredentials.user && savedCredentials.password) {
-      loadRooms(savedCredentials)
-    }
-  }, [loadRooms])
-
-  function submitLogin(event) {
-    event.preventDefault()
-    loadRooms(credentials)
-  }
-
-  function updateCredential(key, value) {
-    setCredentials((current) => ({
-      ...current,
-      [key]: value,
-    }))
-  }
-
-  function logout() {
-    sessionStorage.removeItem('adminUser')
-    sessionStorage.removeItem('adminPassword')
-    setCredentials({ user: '', password: '' })
-    setIsAuthenticated(false)
+  const clearRooms = useCallback(() => {
     setRooms([])
-  }
+  }, [])
+
+  const admin = useAdminResource({
+    apiBaseUrl,
+    loadErrorMessage: 'Tube ei õnnestunud laadida.',
+    onLoad: handleRoomsLoaded,
+    onLogout: clearRooms,
+    path: '/api/admin/rooms',
+  })
+  const { isSaving, saveAdminData } = useAdminSave({
+    admin,
+    apiBaseUrl,
+    fallbackError: 'Tuba ei õnnestunud salvestada.',
+  })
 
   function updateRoom(roomId, key, value) {
     setRooms((current) => current.map((room) => (
@@ -192,96 +141,38 @@ export function AdminRooms({ apiBaseUrl }) {
 
   async function saveRoom(room) {
     setSavingRoomId(room.id)
-    setError('')
+    await saveAdminData({
+      body: getRoomPayload(room),
+      pathOverride: `/api/admin/rooms/${room.id}`,
+    })
+    setSavingRoomId(null)
+  }
 
-    try {
-      const response = await fetch(`${apiBaseUrl}/api/admin/rooms/${room.id}`, {
-        body: JSON.stringify(getRoomPayload(room)),
-        headers: {
-          Authorization: getAdminAuthHeader(credentials),
-          'Content-Type': 'application/json',
-        },
-        method: 'PUT',
-      })
-      const result = await response.json().catch(() => ({}))
-
-      if (!response.ok) {
-        throw new Error(result.error || result.errors?.join(' ') || 'Tuba ei õnnestunud salvestada.')
-      }
-
-      await loadRooms(credentials)
-    } catch (saveError) {
-      setError(saveError.message)
-    } finally {
-      setSavingRoomId(null)
-    }
+  if (!admin.isAuthenticated) {
+    return (
+      <AdminLoginCard
+        credentials={admin.credentials}
+        error={admin.error}
+        isLoading={admin.isLoading}
+        onCredentialChange={admin.updateCredential}
+        onSubmit={admin.submitLogin}
+      />
+    )
   }
 
   return (
-    <Box minH="100vh" bg="#f6fbfb" color="#102a33">
-      <Container maxW="1180px" px={{ base: 4, md: 6 }} py={8}>
-        <Stack gap={6}>
-          <Grid alignItems="center" gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr auto' }}>
-            <Box>
-              <Heading color="#0b3d4a">Toad</Heading>
-              <Text color="#5d737b">Muuda tubade nimesid, mahutavust ja hindu</Text>
-            </Box>
-            <AdminMenu activePage="rooms" isAuthenticated={isAuthenticated} onLogout={logout} />
-          </Grid>
-
-          {!isAuthenticated && (
-            <Card.Root bg="white" borderColor="#dbeeee" borderRadius="2xl" maxW="420px">
-              <Card.Body>
-                <Stack as="form" gap={4} onSubmit={submitLogin}>
-                  <Field.Root required>
-                    <Field.Label>Kasutajanimi</Field.Label>
-                    <Input
-                      bg="#f8fcfc"
-                      borderRadius="2xl"
-                      value={credentials.user}
-                      onChange={(event) => updateCredential('user', event.target.value)}
-                    />
-                  </Field.Root>
-                  <Field.Root required>
-                    <Field.Label>Parool</Field.Label>
-                    <Input
-                      bg="#f8fcfc"
-                      borderRadius="2xl"
-                      type="password"
-                      value={credentials.password}
-                      onChange={(event) => updateCredential('password', event.target.value)}
-                    />
-                  </Field.Root>
-                  {error && (
-                    <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>
-                      <Text fontSize="sm">{error}</Text>
-                    </Box>
-                  )}
-                  <Button
-                    bg="#0f766e"
-                    borderRadius="2xl"
-                    color="white"
-                    loading={isLoading}
-                    type="submit"
-                  >
-                    Logi sisse
-                  </Button>
-                </Stack>
-              </Card.Body>
-            </Card.Root>
-          )}
-
-          {isAuthenticated && (
-            <Stack gap={4}>
-              {error && (
-                <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>
-                  <Text fontSize="sm">{error}</Text>
-                </Box>
-              )}
+    <AdminPageShell
+      activePage="rooms"
+      subtitle="Muuda tubade nimesid, mahutavust ja hindu"
+      title="Toad"
+      onLogout={admin.logout}
+    >
+      <Stack gap={4}>
+        <AdminAlert>{admin.error}</AdminAlert>
 
               {rooms.map((room) => (
-                <Card.Root bg="white" borderColor="#dbeeee" borderRadius="2xl" key={room.id}>
-                  <Card.Body>
+                <AdminCard key={room.id}>
+                  <AdminCard.Body>
                     <Stack gap={6}>
                       <Grid alignItems="start" gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr auto' }}>
                         <Box>
@@ -290,41 +181,12 @@ export function AdminRooms({ apiBaseUrl }) {
                           </Heading>
                         </Box>
                         <Stack align={{ base: 'flex-start', md: 'flex-end' }} gap={2}>
-                          <Button
-                            aria-checked={room.active}
-                            aria-label="Muuda toa olekut"
-                            bg={room.active ? '#d9f0ee' : '#fff1f2'}
-                            borderColor={room.active ? '#8fcfca' : '#fecdd3'}
-                            borderRadius="full"
-                            color={room.active ? '#0b3d4a' : '#be123c'}
-                            gap={2}
-                            minW="132px"
-                            role="switch"
-                            size="sm"
-                            variant="outline"
+                          <AdminSwitch
+                            active={room.active}
+                            ariaLabel="Muuda toa olekut"
                             disabled={savingRoomId === room.id}
-                            onClick={() => updateRoomStatus(room)}
-                          >
-                            <Box
-                              bg={room.active ? '#0f766e' : '#be123c'}
-                              borderRadius="full"
-                              h="16px"
-                              position="relative"
-                              w="32px"
-                            >
-                              <Box
-                                bg="white"
-                                borderRadius="full"
-                                h="12px"
-                                left={room.active ? '17px' : '3px'}
-                                position="absolute"
-                                top="2px"
-                                transition="left 0.15s ease"
-                                w="12px"
-                              />
-                            </Box>
-                            {room.active ? 'Aktiivne' : 'Peidetud'}
-                          </Button>
+                            onChange={() => updateRoomStatus(room)}
+                          />
                         </Stack>
                       </Grid>
 
@@ -333,48 +195,36 @@ export function AdminRooms({ apiBaseUrl }) {
                           Nimed ja kirjeldused
                         </Heading>
                         <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }}>
-                          <Field.Root required>
-                            <Field.Label>Eestikeelne nimi</Field.Label>
-                            <Input
-                              bg="#f8fcfc"
-                              borderRadius="2xl"
+                          <AdminField label="Eestikeelne nimi" required>
+                            <AdminInput
                               value={room.nameEt}
                               onChange={(event) => updateRoom(room.id, 'nameEt', event.target.value)}
                             />
-                          </Field.Root>
-                          <Field.Root required>
-                            <Field.Label>Ingliskeelne nimi</Field.Label>
-                            <Input
-                              bg="#f8fcfc"
-                              borderRadius="2xl"
+                          </AdminField>
+                          <AdminField label="Ingliskeelne nimi" required>
+                            <AdminInput
                               value={room.nameEn}
                               onChange={(event) => updateRoom(room.id, 'nameEn', event.target.value)}
                             />
-                          </Field.Root>
+                          </AdminField>
                         </Grid>
                         <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }}>
-                          <Field.Root>
-                            <Field.Label>Eestikeelne kirjeldus</Field.Label>
-                            <Textarea
-                              bg="#f8fcfc"
-                              borderRadius="2xl"
+                          <AdminField label="Eestikeelne kirjeldus">
+                            <AdminTextarea
                               maxLength={255}
                               rows={3}
                               value={room.descriptionEt}
                               onChange={(event) => updateRoom(room.id, 'descriptionEt', event.target.value)}
                             />
-                          </Field.Root>
-                          <Field.Root>
-                            <Field.Label>Ingliskeelne kirjeldus</Field.Label>
-                            <Textarea
-                              bg="#f8fcfc"
-                              borderRadius="2xl"
+                          </AdminField>
+                          <AdminField label="Ingliskeelne kirjeldus">
+                            <AdminTextarea
                               maxLength={255}
                               rows={3}
                               value={room.descriptionEn}
                               onChange={(event) => updateRoom(room.id, 'descriptionEn', event.target.value)}
                             />
-                          </Field.Root>
+                          </AdminField>
                         </Grid>
                       </Stack>
 
@@ -388,44 +238,31 @@ export function AdminRooms({ apiBaseUrl }) {
                             gap={{ base: 3, md: 4 }}
                             gridTemplateColumns={{ base: '78px 70px 190px', md: '94px 88px 220px' }}
                           >
-                            <Field.Root required>
-                              <Field.Label whiteSpace="nowrap">Külalisi max</Field.Label>
-                              <Input
-                                bg="#f8fcfc"
-                                borderRadius="2xl"
+                            <AdminField label="Külalisi max" labelWhiteSpace="nowrap" required>
+                              <AdminInput
                                 min="1"
                                 type="number"
                                 value={room.sleeps}
                                 onChange={(event) => updateRoom(room.id, 'sleeps', event.target.value)}
                               />
-                            </Field.Root>
-                            <Field.Root required>
-                              <Field.Label whiteSpace="nowrap">Järjekord</Field.Label>
-                              <Input
-                                bg="#f8fcfc"
-                                borderRadius="2xl"
+                            </AdminField>
+                            <AdminField label="Järjekord" labelWhiteSpace="nowrap" required>
+                              <AdminInput
                                 min="0"
                                 type="number"
                                 value={room.sortOrder}
                                 onChange={(event) => updateRoom(room.id, 'sortOrder', event.target.value)}
                               />
-                            </Field.Root>
-                            <Field.Root>
-                              <Field.Label whiteSpace="nowrap">Hinnastamine</Field.Label>
-                              <Box
-                                as="select"
-                                bg="#f8fcfc"
-                                border="1px solid #dbeeee"
-                                borderRadius="2xl"
-                                h="40px"
-                                px={3}
+                            </AdminField>
+                            <AdminField label="Hinnastamine" labelWhiteSpace="nowrap">
+                              <AdminSelect
                                 value={room.priceUnit}
                                 onChange={(event) => updateRoom(room.id, 'priceUnit', event.target.value)}
                               >
                                 <option value="guest">Külaliste arvu järgi</option>
                                 <option value="room">Kogu tuba</option>
-                              </Box>
-                            </Field.Root>
+                              </AdminSelect>
+                            </AdminField>
                           </Grid>
                         </Stack>
 
@@ -434,18 +271,15 @@ export function AdminRooms({ apiBaseUrl }) {
                             Hinnad
                           </Heading>
                           {room.priceUnit === 'room' ? (
-                            <Field.Root required maxW="220px">
-                              <Field.Label>Toa hind / öö</Field.Label>
-                              <Input
-                                bg="#f8fcfc"
-                                borderRadius="2xl"
+                            <AdminField label="Toa hind / öö" maxW="220px" required>
+                              <AdminInput
                                 min="0"
                                 step="0.01"
                                 type="number"
                                 value={room.tiers[0]?.price ?? '0'}
                                 onChange={(event) => updateTier(room.id, 0, 'price', event.target.value)}
                               />
-                            </Field.Root>
+                            </AdminField>
                           ) : (
                             <Stack gap={3}>
                               {room.tiers.map((tier, tierIndex) => (
@@ -455,29 +289,23 @@ export function AdminRooms({ apiBaseUrl }) {
                                   gridTemplateColumns={{ base: '1fr', md: '150px 170px auto' }}
                                   key={`${room.id}-${tierIndex}`}
                                 >
-                                  <Field.Root required>
-                                    <Field.Label>Alates külalistest</Field.Label>
-                                    <Input
-                                      bg="#f8fcfc"
-                                      borderRadius="2xl"
+                                  <AdminField label="Alates külalistest" required>
+                                    <AdminInput
                                       min="1"
                                       type="number"
                                       value={tier.minGuests}
                                       onChange={(event) => updateTier(room.id, tierIndex, 'minGuests', event.target.value)}
                                     />
-                                  </Field.Root>
-                                  <Field.Root required>
-                                    <Field.Label>Hind / öö</Field.Label>
-                                    <Input
-                                      bg="#f8fcfc"
-                                      borderRadius="2xl"
+                                  </AdminField>
+                                  <AdminField label="Hind / öö" required>
+                                    <AdminInput
                                       min="0"
                                       step="0.01"
                                       type="number"
                                       value={tier.price}
                                       onChange={(event) => updateTier(room.id, tierIndex, 'price', event.target.value)}
                                     />
-                                  </Field.Root>
+                                  </AdminField>
                                   <Button
                                     borderRadius="2xl"
                                     disabled={room.tiers.length <= 1}
@@ -506,19 +334,16 @@ export function AdminRooms({ apiBaseUrl }) {
                         bg="#0f766e"
                         borderRadius="2xl"
                         color="white"
-                        loading={savingRoomId === room.id}
+                        loading={savingRoomId === room.id || isSaving}
                         onClick={() => saveRoom(room)}
                       >
                         Salvesta tuba
                       </Button>
                     </Stack>
-                  </Card.Body>
-                </Card.Root>
+                  </AdminCard.Body>
+                </AdminCard>
               ))}
-            </Stack>
-          )}
-        </Stack>
-      </Container>
-    </Box>
+      </Stack>
+    </AdminPageShell>
   )
 }

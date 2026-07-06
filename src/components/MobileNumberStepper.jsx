@@ -1,6 +1,6 @@
 import { Button, HStack } from '@chakra-ui/react'
 
-export function MobileNumberStepper({ max, min = 1, value, onChange }) {
+export function MobileNumberStepper({ disabled = false, max, min = 1, value, onChange }) {
   const currentValue = Math.min(Math.max(value, min), max)
 
   function updateValue(nextValue) {
@@ -20,7 +20,7 @@ export function MobileNumberStepper({ max, min = 1, value, onChange }) {
         border="1px solid #b9dddd"
         borderRadius="2xl"
         color="#0b3d4a"
-        disabled={currentValue <= min}
+        disabled={disabled || currentValue <= min}
         h="44px"
         minW="44px"
         p={0}
@@ -34,7 +34,7 @@ export function MobileNumberStepper({ max, min = 1, value, onChange }) {
         bg="#0f766e"
         borderRadius="2xl"
         color="white"
-        disabled={currentValue >= max}
+        disabled={disabled || currentValue >= max}
         h="44px"
         minW="44px"
         p={0}

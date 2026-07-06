@@ -25,6 +25,14 @@ export const translations = {
       booking: 'Booking',
       contact: 'Contact',
     },
+    calendar: {
+      button: 'Calendar',
+      free: 'Free',
+      next: 'Next',
+      previous: 'Previous',
+      close: 'Close',
+      title: 'Availability calendar',
+    },
     hero: {
       imageAlt: 'Small guesthouse with sauna',
       eyebrow: 'Two rooms and sauna',
@@ -140,6 +148,14 @@ export const translations = {
       rooms: 'Toad',
       booking: 'Broneering',
       contact: 'Kontakt',
+    },
+    calendar: {
+      button: 'Saadavuse kalender',
+      free: 'Vaba',
+      next: 'Järgmine',
+      previous: 'Eelmine',
+      close: 'Sulge',
+      title: 'Saadavuse kalender',
     },
     hero: {
       imageAlt: 'Väike külalistemaja saunaga',

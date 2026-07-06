@@ -61,6 +61,7 @@ export async function calculateBooking({ connection, payload }) {
       const nightlyPrice = await getRoomNightPrice(connection, room, guests)
 
       return {
+        nameEt: room.name_et,
         roomId: room.id,
         guests,
         nightlyPrice,
@@ -82,9 +83,11 @@ export async function calculateBooking({ connection, payload }) {
     roomTotal,
     sauna,
     saunaOptionId: saunaOption.id,
+    saunaOptionNameEt: saunaOption.name_et,
     saunaTotal,
     total,
     transportOptionId: transportOption.id,
+    transportOptionNameEt: transportOption.name_et,
     transportTotal,
   }
 }
@@ -96,7 +99,7 @@ function isIsoDate(value) {
 async function getRooms(connection, roomIds) {
   const placeholders = roomIds.map(() => '?').join(', ')
   const [rooms] = await connection.execute(
-    `SELECT id, sleeps, price_unit
+    `SELECT id, name_et, sleeps, price_unit
      FROM rooms
      WHERE active = 1 AND id IN (${placeholders})`,
     roomIds,

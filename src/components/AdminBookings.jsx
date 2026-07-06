@@ -2,47 +2,28 @@ import {
   Badge,
   Box,
   Button,
-  Card,
-  Container,
-  Field,
   Grid,
   Heading,
-  Input,
   Stack,
   Table,
   Text,
 } from '@chakra-ui/react'
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useState } from 'react'
 import { translations } from '../data/lodging'
-import { formatDisplayDate } from '../utils/booking'
-import { AdminMenu } from './AdminMenu'
-
-function formatAdminDate(value) {
-  if (typeof value === 'string' && value.includes('T')) {
-    return formatDisplayDate(value.slice(0, 10))
-  }
-
-  return formatDisplayDate(value)
-}
-
-function formatAdminCreatedDate(value) {
-  return new Intl.DateTimeFormat('et-EE', {
-    day: '2-digit',
-    hour: '2-digit',
-    hour12: false,
-    minute: '2-digit',
-    month: '2-digit',
-    second: '2-digit',
-    timeZone: 'Europe/Tallinn',
-    year: 'numeric',
-  }).format(new Date(value))
-}
+import { useAdminResource } from '../hooks/useAdminResource'
+import { useAdminSave } from '../hooks/useAdminSave'
+import {
+  formatAdminCreatedDate,
+  formatAdminDate,
+  getAdminGuestUnit,
+} from '../utils/adminFormatting'
+import { AdminAlert } from './AdminAlert'
+import { AdminCard } from './AdminCard'
+import { EyeIcon, TrashIcon } from './AdminIcons'
+import { AdminLoginCard } from './AdminLoginCard'
+import { AdminPageShell } from './AdminPageShell'
 
 const copy = translations.et
-
-function getAdminAuthHeader(credentials) {
-  return `Basic ${btoa(`${credentials.user}:${credentials.password}`)}`
-}
 
 function getAdminRoomName(roomId) {
   return copy.rooms.items[roomId]?.name ?? roomId
@@ -71,127 +52,34 @@ function getAdminSaunaText(booking) {
   return `${copy.sauna.options[booking.saunaId] ?? booking.saunaId} (${booking.saunaEvenings} ${eveningUnit}, ${booking.saunaHours} ${hourUnit})`
 }
 
-function getAdminGuestUnit(guests) {
-  return guests === 1 ? 'inimene' : 'inimest'
-}
-
-function EyeIcon() {
-  return (
-    <Box
-      as="svg"
-      aria-hidden="true"
-      fill="none"
-      h="16px"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-      w="16px"
-    >
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-    </Box>
-  )
-}
-
-function TrashIcon() {
-  return (
-    <Box
-      as="svg"
-      aria-hidden="true"
-      fill="none"
-      h="16px"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-      w="16px"
-    >
-      <path d="M3 6h18" />
-      <path d="M8 6V4h8v2" />
-      <path d="M19 6l-1 14H6L5 6" />
-      <path d="M10 11v5" />
-      <path d="M14 11v5" />
-    </Box>
-  )
-}
-
 export function AdminBookings({ apiBaseUrl }) {
-  const [credentials, setCredentials] = useState(() => ({
-    user: sessionStorage.getItem('adminUser') ?? '',
-    password: sessionStorage.getItem('adminPassword') ?? '',
-  }))
   const [bookings, setBookings] = useState([])
-  const [error, setError] = useState('')
   const [expandedBookingIds, setExpandedBookingIds] = useState([])
   const [bookingToDelete, setBookingToDelete] = useState(null)
   const [deletingBookingId, setDeletingBookingId] = useState(null)
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
 
-  const loadBookings = useCallback(async (nextCredentials) => {
-    setIsLoading(true)
-    setError('')
+  const handleBookingsLoaded = useCallback((result) => {
+    setBookings(result.bookings ?? [])
+    setExpandedBookingIds([])
+  }, [])
 
-    try {
-      const response = await fetch(`${apiBaseUrl}/api/admin/bookings`, {
-        headers: {
-          Authorization: getAdminAuthHeader(nextCredentials),
-        },
-      })
-      const result = await response.json().catch(() => ({}))
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Broneeringuid ei õnnestunud laadida.')
-      }
-
-      sessionStorage.setItem('adminUser', nextCredentials.user)
-      sessionStorage.setItem('adminPassword', nextCredentials.password)
-      setIsAuthenticated(true)
-      setBookings(result.bookings ?? [])
-      setExpandedBookingIds([])
-    } catch (loadError) {
-      setBookings([])
-      setIsAuthenticated(false)
-      setError(loadError.message)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [apiBaseUrl])
-
-  useEffect(() => {
-    const savedCredentials = {
-      user: sessionStorage.getItem('adminUser') ?? '',
-      password: sessionStorage.getItem('adminPassword') ?? '',
-    }
-
-    if (savedCredentials.user && savedCredentials.password) {
-      loadBookings(savedCredentials)
-    }
-  }, [loadBookings])
-
-  function updateCredential(key, value) {
-    setCredentials((current) => ({
-      ...current,
-      [key]: value,
-    }))
-  }
-
-  function submitLogin(event) {
-    event.preventDefault()
-    loadBookings(credentials)
-  }
-
-  function logout() {
-    sessionStorage.removeItem('adminUser')
-    sessionStorage.removeItem('adminPassword')
-    setCredentials({ user: '', password: '' })
-    setIsAuthenticated(false)
+  const clearBookings = useCallback(() => {
     setBookings([])
     setExpandedBookingIds([])
-  }
+  }, [])
+
+  const admin = useAdminResource({
+    apiBaseUrl,
+    loadErrorMessage: 'Broneeringuid ei õnnestunud laadida.',
+    onLoad: handleBookingsLoaded,
+    onLogout: clearBookings,
+    path: '/api/admin/bookings',
+  })
+  const { saveAdminData } = useAdminSave({
+    admin,
+    apiBaseUrl,
+    fallbackError: 'Broneeringut ei õnnestunud kustutada.',
+  })
 
   function toggleBookingDetails(bookingId) {
     setExpandedBookingIds((current) => (
@@ -210,100 +98,58 @@ export function AdminBookings({ apiBaseUrl }) {
 
   async function deleteBooking(bookingId) {
     setDeletingBookingId(bookingId)
-    setError('')
+    await saveAdminData({
+      method: 'DELETE',
+      onSuccess: () => {
+        setBookings((current) => current.filter((booking) => booking.id !== bookingId))
+        setExpandedBookingIds((current) => (
+          current.filter((currentBookingId) => currentBookingId !== bookingId)
+        ))
+        setBookingToDelete(null)
+      },
+      pathOverride: `/api/admin/bookings/${bookingId}`,
+      reload: false,
+    })
+    setDeletingBookingId(null)
+  }
 
-    try {
-      const response = await fetch(`${apiBaseUrl}/api/admin/bookings/${bookingId}`, {
-        headers: {
-          Authorization: getAdminAuthHeader(credentials),
-        },
-        method: 'DELETE',
-      })
-      const result = await response.json().catch(() => ({}))
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Broneeringut ei õnnestunud kustutada.')
-      }
-
-      setBookings((current) => current.filter((booking) => booking.id !== bookingId))
-      setExpandedBookingIds((current) => (
-        current.filter((currentBookingId) => currentBookingId !== bookingId)
-      ))
-      setBookingToDelete(null)
-    } catch (deleteError) {
-      setError(deleteError.message)
-    } finally {
-      setDeletingBookingId(null)
-    }
+  if (!admin.isAuthenticated) {
+    return (
+      <AdminLoginCard
+        credentials={admin.credentials}
+        error={admin.error}
+        isLoading={admin.isLoading}
+        onCredentialChange={admin.updateCredential}
+        onSubmit={admin.submitLogin}
+      />
+    )
   }
 
   return (
-    <Box minH="100vh" bg="#f6fbfb" color="#102a33">
-      <Container maxW="1180px" px={{ base: 4, md: 6 }} py={8}>
-        <Stack gap={6}>
-          <Grid alignItems="center" gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr auto' }}>
-            <Box>
-              <Heading color="#0b3d4a">Broneeringud</Heading>
-              <Text color="#5d737b">Viimased broneeringusoovid</Text>
-            </Box>
-            <AdminMenu activePage="bookings" isAuthenticated={isAuthenticated} onLogout={logout} />
-          </Grid>
+    <AdminPageShell
+      activePage="bookings"
+      subtitle="Viimased broneeringusoovid"
+      title="Broneeringud"
+      onLogout={admin.logout}
+    >
+      <Stack gap={4}>
+        <AdminAlert>{admin.error}</AdminAlert>
 
-          {!isAuthenticated && (
-            <Card.Root bg="white" borderColor="#dbeeee" borderRadius="2xl" maxW="420px">
-              <Card.Body>
-                <Stack as="form" gap={4} onSubmit={submitLogin}>
-                  <Field.Root required>
-                    <Field.Label>Kasutajanimi</Field.Label>
-                    <Input
-                      bg="#f8fcfc"
-                      borderRadius="2xl"
-                      value={credentials.user}
-                      onChange={(event) => updateCredential('user', event.target.value)}
-                    />
-                  </Field.Root>
-                  <Field.Root required>
-                    <Field.Label>Parool</Field.Label>
-                    <Input
-                      bg="#f8fcfc"
-                      borderRadius="2xl"
-                      type="password"
-                      value={credentials.password}
-                      onChange={(event) => updateCredential('password', event.target.value)}
-                    />
-                  </Field.Root>
-                  {error && (
-                    <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>
-                      <Text fontSize="sm">{error}</Text>
-                    </Box>
-                  )}
-                  <Button
-                    bg="#0f766e"
-                    borderRadius="2xl"
-                    color="white"
-                    loading={isLoading}
-                    type="submit"
-                  >
-                    Logi sisse
-                  </Button>
-                </Stack>
-              </Card.Body>
-            </Card.Root>
-          )}
+        <Button
+          alignSelf="flex-start"
+          bg="#0f766e"
+          borderRadius="2xl"
+          color="white"
+          asChild
+        >
+          <a href="/admin/new-booking">Lisa broneering</a>
+        </Button>
 
-          {isAuthenticated && (
-            <Stack gap={4}>
-              {error && (
-                <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>
-                  <Text fontSize="sm">{error}</Text>
-                </Box>
-              )}
-
-              <Card.Root bg="white" borderColor="#dbeeee" borderRadius="2xl" overflow="hidden">
+        <AdminCard overflow="hidden">
                 {bookings.length === 0 && (
-                  <Card.Body>
+                  <AdminCard.Body>
                     <Text color="#5d737b">Broneeringuid veel ei ole.</Text>
-                  </Card.Body>
+                  </AdminCard.Body>
                 )}
                 {bookings.length > 0 && (
                   <Box overflowX="auto" px={{ base: 3, md: 5 }} py={2}>
@@ -459,11 +305,8 @@ export function AdminBookings({ apiBaseUrl }) {
                     </Table.Root>
                   </Box>
                 )}
-              </Card.Root>
-            </Stack>
-          )}
-        </Stack>
-      </Container>
+        </AdminCard>
+      </Stack>
       {bookingToDelete && (
         <Box
           alignItems="center"
@@ -477,17 +320,15 @@ export function AdminBookings({ apiBaseUrl }) {
           zIndex={20}
           onClick={() => setBookingToDelete(null)}
         >
-          <Card.Root
+          <AdminCard
             aria-modal="true"
-            bg="white"
             borderColor="#fecdd3"
-            borderRadius="2xl"
             maxW="420px"
             role="dialog"
             w="100%"
             onClick={(event) => event.stopPropagation()}
           >
-            <Card.Body>
+            <AdminCard.Body>
               <Stack gap={4}>
                 <Stack gap={1}>
                   <Heading color="#0b3d4a" fontSize="xl">
@@ -516,10 +357,10 @@ export function AdminBookings({ apiBaseUrl }) {
                   </Button>
                 </Stack>
               </Stack>
-            </Card.Body>
-          </Card.Root>
+            </AdminCard.Body>
+          </AdminCard>
         </Box>
       )}
-    </Box>
+    </AdminPageShell>
   )
 }

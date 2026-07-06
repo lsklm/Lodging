@@ -1,7 +1,10 @@
 import { Box, Container, Grid } from '@chakra-ui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { AdminBookings } from './components/AdminBookings'
+import { AdminContent } from './components/AdminContent'
+import { AdminManualBooking } from './components/AdminManualBooking'
 import { AdminRooms } from './components/AdminRooms'
+import { AdminServices } from './components/AdminServices'
 import { BookingSummary } from './components/BookingSummary'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
@@ -168,11 +171,48 @@ function getDisplayRoomName(room, language, copy) {
   return (language === 'en' ? room.nameEn : room.nameEt) ?? copy.rooms.items[room.id]?.name
 }
 
+function getLocalizedServiceOptions(options, language) {
+  return options.map((option) => ({
+    ...option,
+    description: language === 'en' ? option.descriptionEn : option.descriptionEt,
+    name: language === 'en' ? option.nameEn : option.nameEt,
+  }))
+}
+
+function mergeLanguageCopy(defaultCopy, siteContent) {
+  if (!siteContent) {
+    return defaultCopy
+  }
+
+  return {
+    ...defaultCopy,
+    footerEmail: siteContent.footerEmail ?? defaultCopy.footerEmail,
+    footerOrganization: siteContent.footerOrganization ?? defaultCopy.footerOrganization,
+    guesthouseName: siteContent.guesthouseName ?? defaultCopy.guesthouseName,
+    hero: {
+      ...defaultCopy.hero,
+      ...siteContent.hero,
+    },
+  }
+}
+
 const initialBooking = {
   ...createInitialBooking(defaultRooms),
 }
 
 function App() {
+  if (window.location.pathname.startsWith('/admin/new-booking')) {
+    return <AdminManualBooking apiBaseUrl={apiBaseUrl} />
+  }
+
+  if (window.location.pathname.startsWith('/admin/content')) {
+    return <AdminContent apiBaseUrl={apiBaseUrl} />
+  }
+
+  if (window.location.pathname.startsWith('/admin/services')) {
+    return <AdminServices apiBaseUrl={apiBaseUrl} />
+  }
+
   if (window.location.pathname.startsWith('/admin/rooms')) {
     return <AdminRooms apiBaseUrl={apiBaseUrl} />
   }
@@ -189,6 +229,7 @@ function BookingApp() {
   const [config, setConfig] = useState({
     rooms: defaultRooms,
     saunaOptions: [],
+    siteContent: null,
     transportOptions: [],
   })
   const [configError, setConfigError] = useState('')
@@ -206,14 +247,24 @@ function BookingApp() {
   const [submitError, setSubmitError] = useState('')
   const [submitSuccess, setSubmitSuccess] = useState(false)
 
-  const { rooms, saunaOptions, transportOptions } = config
-  const copy = translations[language]
+  const { rooms, saunaOptions, siteContent, transportOptions } = config
+  const copy = useMemo(() => (
+    mergeLanguageCopy(translations[language], siteContent?.[language])
+  ), [language, siteContent])
+  const localizedSaunaOptions = useMemo(() => (
+    getLocalizedServiceOptions(saunaOptions, language)
+  ), [language, saunaOptions])
+  const localizedTransportOptions = useMemo(() => (
+    getLocalizedServiceOptions(transportOptions, language)
+  ), [language, transportOptions])
+  const saunaEnabled = localizedSaunaOptions.some((option) => option.id !== 'none')
+  const transportEnabled = localizedTransportOptions.some((option) => option.id !== 'none')
   const maxGuests = getRoomCapacity(rooms)
-  const boatTransferOption = transportOptions.find((option) => option.id === 'boat-trip-leppneeme')
+  const boatTransferOption = localizedTransportOptions.find((option) => option.id === 'boat-trip-leppneeme')
     ?? null
   const nights = getNights(booking.checkIn, booking.checkOut)
   const selectedRooms = getSelectedRooms(rooms, booking.roomIds)
-  const selectedSauna = saunaOptions.find((option) => option.id === booking.saunaId)
+  const selectedSauna = localizedSaunaOptions.find((option) => option.id === booking.saunaId)
   const maxSaunaEvenings = Math.max(nights, 0)
   const saunaEvenings = booking.saunaId === 'evening'
     ? Math.min(Math.max(booking.saunaEvenings, 1), maxSaunaEvenings || 1)
@@ -222,7 +273,7 @@ function BookingApp() {
     ? Math.min(Math.max(booking.saunaHours, 1), maxSaunaHours)
     : 0
   const selectedTransportName = boatTransferOption && booking.transportId === boatTransferOption.id
-    ? copy.transport.options[boatTransferOption.id].name
+    ? boatTransferOption.name ?? copy.transport.options[boatTransferOption.id].name
     : null
   function getEffectiveRoomAvailability(roomId) {
     return isRoomAvailable(roomId, booking.checkIn, booking.checkOut)
@@ -241,7 +292,7 @@ function BookingApp() {
     booking.roomGuestCounts,
   )
   const selectedSaunaLabel = selectedSauna
-    ? copy.sauna.options[selectedSauna.id]
+    ? selectedSauna.name ?? copy.sauna.options[selectedSauna.id]
     : null
 
   const roomsAvailable = selectedRooms.every((room) => getEffectiveRoomAvailability(room.id))
@@ -285,12 +336,21 @@ function BookingApp() {
         setConfig({
           rooms: mergedRooms,
           saunaOptions: nextConfig.saunaOptions,
+          siteContent: nextConfig.siteContent ?? null,
           transportOptions: nextConfig.transportOptions,
         })
         setBooking((current) => {
           const maxNextGuests = getRoomCapacity(mergedRooms)
           const guests = Math.min(current.guests, maxNextGuests)
           const roomIds = normalizeRoomIdsForGuestCount(mergedRooms, guests, current.roomIds)
+          const saunaId = nextConfig.saunaOptions.some((option) => option.id === current.saunaId)
+            ? current.saunaId
+            : 'none'
+          const transportId = nextConfig.transportOptions.some((option) => (
+            option.id === current.transportId
+          ))
+            ? current.transportId
+            : 'none'
 
           return {
             ...current,
@@ -302,6 +362,10 @@ function BookingApp() {
               guests,
               current.roomGuestCounts,
             ),
+            saunaId,
+            saunaEvenings: saunaId === 'evening' ? current.saunaEvenings : 0,
+            saunaHours: saunaId === 'evening' ? current.saunaHours : 0,
+            transportId,
           }
         })
       } catch {
@@ -652,11 +716,14 @@ function BookingApp() {
 
       <Container maxW="1120px" px={{ base: 4, md: 6 }}>
         <SearchForm
+          apiBaseUrl={apiBaseUrl}
           booking={booking}
           copy={copy}
+          language={language}
           maxGuests={maxGuests}
           onBookingChange={updateBooking}
           onGuestChange={updateGuestCount}
+          rooms={rooms}
         />
 
         {configError && (
@@ -684,21 +751,25 @@ function BookingApp() {
               onRoomGuestChange={updateRoomGuestCount}
               onRoomToggle={toggleRoom}
             />
-            <SaunaSelector
-              booking={booking}
-              copy={copy}
-              maxSaunaEvenings={maxSaunaEvenings}
-              maxSaunaHours={maxSaunaHours}
-              saunaOptions={saunaOptions}
-              onBookingChange={updateBooking}
-              onSaunaChange={updateSauna}
-            />
-            <TransportSelector
-              booking={booking}
-              copy={copy}
-              transportOptions={transportOptions}
-              onTransportChange={updateTransport}
-            />
+            {saunaEnabled && (
+              <SaunaSelector
+                booking={booking}
+                copy={copy}
+                maxSaunaEvenings={maxSaunaEvenings}
+                maxSaunaHours={maxSaunaHours}
+                saunaOptions={localizedSaunaOptions}
+                onBookingChange={updateBooking}
+                onSaunaChange={updateSauna}
+              />
+            )}
+            {transportEnabled && (
+              <TransportSelector
+                booking={booking}
+                copy={copy}
+                transportOptions={localizedTransportOptions}
+                onTransportChange={updateTransport}
+              />
+            )}
           </Box>
 
           <BookingSummary

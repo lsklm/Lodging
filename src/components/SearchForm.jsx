@@ -1,5 +1,6 @@
-import { Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
+import { Button, Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
+import { AvailabilityCalendarModal } from './AvailabilityCalendarModal'
 import { numberInputWidth } from './formSizing'
 import { MobileNumberStepper } from './MobileNumberStepper'
 
@@ -16,8 +17,18 @@ function getNextDate(dateValue) {
   return date.toISOString().slice(0, 10)
 }
 
-export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestChange }) {
+export function SearchForm({
+  apiBaseUrl,
+  booking,
+  copy,
+  language,
+  maxGuests,
+  onBookingChange,
+  onGuestChange,
+  rooms,
+}) {
   const [guestInput, setGuestInput] = useState(String(booking.guests))
+  const [calendarOpen, setCalendarOpen] = useState(false)
   const minimumCheckOut = getNextDate(booking.checkIn)
 
   useEffect(() => {
@@ -39,8 +50,9 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
       <Card.Body>
         <Grid
           gap={{ base: 4, lg: 12 }}
-          gridTemplateColumns={{ base: '1fr', lg: 'repeat(3, minmax(180px, 220px))' }}
+          gridTemplateColumns={{ base: '1fr', lg: 'repeat(3, minmax(180px, 220px)) auto' }}
           justifyContent="center"
+          alignItems="end"
         >
           <Field.Root>
             <Field.Label>{copy.form.checkIn}</Field.Label>
@@ -91,8 +103,27 @@ export function SearchForm({ booking, copy, maxGuests, onBookingChange, onGuestC
               />
             </Flex>
           </Field.Root>
+          <Button
+            bg="#0f766e"
+            borderRadius="2xl"
+            color="white"
+            minW={{ base: '100%', lg: '132px' }}
+            onClick={() => setCalendarOpen(true)}
+          >
+            {copy.calendar?.button ?? 'Kalender'}
+          </Button>
         </Grid>
       </Card.Body>
+      {calendarOpen && (
+        <AvailabilityCalendarModal
+          apiBaseUrl={apiBaseUrl}
+          booking={booking}
+          copy={copy}
+          language={language}
+          rooms={rooms}
+          onClose={() => setCalendarOpen(false)}
+        />
+      )}
     </Card.Root>
   )
 }

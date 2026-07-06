@@ -16,6 +16,14 @@ const port = Number(process.env.PORT ?? 3000)
 const serverDir = dirname(fileURLToPath(import.meta.url))
 const publicDir = join(serverDir, '..')
 const indexHtmlPath = join(publicDir, 'index.html')
+const siteContentFields = [
+  'guesthouse_name',
+  'footer_organization',
+  'footer_email',
+  'hero_eyebrow',
+  'hero_title',
+  'hero_description',
+]
 
 app.use(express.json({ limit: '64kb' }))
 app.use((request, response, next) => {
@@ -61,6 +69,7 @@ app.get('/api/config', async (_request, response) => {
       [roomPriceTiers],
       [saunaOptions],
       [transportOptions],
+      [siteContentRows],
     ] = await Promise.all([
       pool.query(
         `SELECT
@@ -82,16 +91,30 @@ app.get('/api/config', async (_request, response) => {
          ORDER BY room_id, min_guests`,
       ),
       pool.query(
-        `SELECT id, price_per_hour AS price
+        `SELECT
+          id,
+          name_en AS nameEn,
+          name_et AS nameEt,
+          price_per_hour AS price
          FROM sauna_options
          WHERE active = 1
          ORDER BY sort_order, id`,
       ),
       pool.query(
-        `SELECT id, price_per_person AS pricePerPerson
+        `SELECT
+          id,
+          name_en AS nameEn,
+          name_et AS nameEt,
+          description_en AS descriptionEn,
+          description_et AS descriptionEt,
+          price_per_person AS pricePerPerson
          FROM transport_options
          WHERE active = 1
          ORDER BY sort_order, id`,
+      ),
+      pool.query(
+        `SELECT key_name AS keyName, value_en AS valueEn, value_et AS valueEt
+         FROM site_content`,
       ),
     ])
     const tiersByRoom = roomPriceTiers.reduce((groups, tier) => {
@@ -139,18 +162,199 @@ app.get('/api/config', async (_request, response) => {
       }),
       saunaOptions: saunaOptions.map((option) => ({
         id: option.id,
+        nameEn: option.nameEn,
+        nameEt: option.nameEt,
         price: Number(option.price),
       })),
       transportOptions: transportOptions.map((option) => ({
         id: option.id,
+        descriptionEn: option.descriptionEn,
+        descriptionEt: option.descriptionEt,
+        nameEn: option.nameEn,
+        nameEt: option.nameEt,
         pricePerPerson: Number(option.pricePerPerson),
       })),
+      siteContent: getSiteContent(siteContentRows),
     })
   } catch (error) {
     response.status(503).json({
       error: 'Could not load booking configuration.',
       code: error.code,
     })
+  }
+})
+
+app.get('/api/admin/content', requireAdmin, async (_request, response) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT key_name AS keyName, value_en AS valueEn, value_et AS valueEt
+       FROM site_content`,
+    )
+
+    response.json({ siteContent: getSiteContent(rows) })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not load site content.',
+      code: error.code,
+    })
+  }
+})
+
+app.put('/api/admin/content', requireAdmin, async (request, response) => {
+  const payload = request.body
+  const errors = validateSiteContentPayload(payload)
+
+  if (errors.length > 0) {
+    response.status(400).json({ errors })
+    return
+  }
+
+  try {
+    await Promise.all(
+      siteContentFields.map((field) => (
+        pool.execute(
+          `INSERT INTO site_content (key_name, value_en, value_et)
+           VALUES (?, ?, ?)
+           ON DUPLICATE KEY UPDATE
+             value_en = VALUES(value_en),
+             value_et = VALUES(value_et)`,
+          [
+            field,
+            getSiteContentValue(payload, 'en', field).trim(),
+            getSiteContentValue(payload, 'et', field).trim(),
+          ],
+        )
+      )),
+    )
+
+    response.json({ ok: true })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not update site content.',
+      code: error.code,
+    })
+  }
+})
+
+app.get('/api/admin/services', requireAdmin, async (_request, response) => {
+  try {
+    const [[saunaOptions], [transportOptions]] = await Promise.all([
+      pool.query(
+        `SELECT
+          id,
+          name_en AS nameEn,
+          name_et AS nameEt,
+          price_per_hour AS price,
+          active,
+          sort_order AS sortOrder
+         FROM sauna_options
+         ORDER BY sort_order, id`,
+      ),
+      pool.query(
+        `SELECT
+          id,
+          name_en AS nameEn,
+          name_et AS nameEt,
+          description_en AS descriptionEn,
+          description_et AS descriptionEt,
+          price_per_person AS pricePerPerson,
+          active,
+          sort_order AS sortOrder
+         FROM transport_options
+         ORDER BY sort_order, id`,
+      ),
+    ])
+
+    response.json({
+      saunaOptions: saunaOptions.map((option) => ({
+        ...option,
+        active: Boolean(option.active),
+        price: Number(option.price),
+        sortOrder: Number(option.sortOrder),
+      })),
+      transportOptions: transportOptions.map((option) => ({
+        ...option,
+        active: Boolean(option.active),
+        pricePerPerson: Number(option.pricePerPerson),
+        sortOrder: Number(option.sortOrder),
+      })),
+    })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not load services.',
+      code: error.code,
+    })
+  }
+})
+
+app.put('/api/admin/services', requireAdmin, async (request, response) => {
+  const payload = request.body
+  const errors = validateAdminServicesPayload(payload)
+
+  if (errors.length > 0) {
+    response.status(400).json({ errors })
+    return
+  }
+
+  const connection = await pool.getConnection()
+
+  try {
+    await connection.beginTransaction()
+
+    await Promise.all(
+      payload.saunaOptions.map((option) => connection.execute(
+        `UPDATE sauna_options
+         SET name_en = ?,
+             name_et = ?,
+             price_per_hour = ?,
+             active = ?,
+             sort_order = ?
+         WHERE id = ?`,
+        [
+          option.nameEn.trim(),
+          option.nameEt.trim(),
+          Number(option.price),
+          option.id === 'none' || option.active ? 1 : 0,
+          Number(option.sortOrder ?? 0),
+          option.id,
+        ],
+      )),
+    )
+
+    await Promise.all(
+      payload.transportOptions.map((option) => connection.execute(
+        `UPDATE transport_options
+         SET name_en = ?,
+             name_et = ?,
+             description_en = ?,
+             description_et = ?,
+             price_per_person = ?,
+             active = ?,
+             sort_order = ?
+         WHERE id = ?`,
+        [
+          option.nameEn.trim(),
+          option.nameEt.trim(),
+          option.descriptionEn?.trim() || null,
+          option.descriptionEt?.trim() || null,
+          Number(option.pricePerPerson),
+          option.id === 'none' || option.active ? 1 : 0,
+          Number(option.sortOrder ?? 0),
+          option.id,
+        ],
+      )),
+    )
+
+    await connection.commit()
+    response.json({ ok: true })
+  } catch (error) {
+    await connection.rollback()
+    response.status(500).json({
+      error: 'Could not update services.',
+      code: error.code,
+    })
+  } finally {
+    connection.release()
   }
 })
 
@@ -206,6 +410,66 @@ app.get('/api/availability', async (request, response) => {
   } catch (error) {
     response.status(503).json({
       error: 'Could not load availability.',
+      code: error.code,
+    })
+  }
+})
+
+app.get('/api/calendar', async (request, response) => {
+  const { end, start } = request.query
+
+  if (
+    typeof start !== 'string'
+    || typeof end !== 'string'
+    || getNights(start, end) < 1
+    || getNights(start, end) > 370
+  ) {
+    response.status(400).json({ error: 'Valid start and end dates are required.' })
+    return
+  }
+
+  try {
+    const [[rooms], [bookingRanges], [blockRanges]] = await Promise.all([
+      pool.query(
+        `SELECT
+          id,
+          name_en AS nameEn,
+          name_et AS nameEt
+         FROM rooms
+         WHERE active = 1
+         ORDER BY sort_order, id`,
+      ),
+      pool.query(
+        `SELECT
+          booking_rooms.room_id AS roomId,
+          DATE_FORMAT(bookings.check_in, '%Y-%m-%d') AS startDate,
+          DATE_FORMAT(bookings.check_out, '%Y-%m-%d') AS endDate
+         FROM booking_rooms
+         INNER JOIN bookings ON bookings.id = booking_rooms.booking_id
+         WHERE bookings.check_in < ?
+           AND bookings.check_out > ?
+           AND bookings.status IN (${blockingStatuses.map(() => '?').join(', ')})`,
+        [end, start, ...blockingStatuses],
+      ),
+      pool.query(
+        `SELECT
+          room_id AS roomId,
+          DATE_FORMAT(start_date, '%Y-%m-%d') AS startDate,
+          DATE_FORMAT(end_date, '%Y-%m-%d') AS endDate
+         FROM room_blocks
+         WHERE start_date < ?
+           AND end_date > ?`,
+        [end, start],
+      ),
+    ])
+
+    response.json({
+      ranges: [...bookingRanges, ...blockRanges],
+      rooms,
+    })
+  } catch (error) {
+    response.status(503).json({
+      error: 'Could not load calendar availability.',
       code: error.code,
     })
   }
@@ -279,6 +543,52 @@ app.get('/api/admin/bookings', requireAdmin, async (request, response) => {
   } catch (error) {
     response.status(500).json({
       error: 'Could not load bookings.',
+      code: error.code,
+    })
+  }
+})
+
+app.get('/api/admin/booking-options', requireAdmin, async (_request, response) => {
+  try {
+    const [[rooms], [saunaOptions], [transportOptions]] = await Promise.all([
+      pool.query(
+        `SELECT
+          id,
+          name_et AS nameEt,
+          sleeps
+         FROM rooms
+         WHERE active = 1
+         ORDER BY sort_order, id`,
+      ),
+      pool.query(
+        `SELECT
+          id,
+          name_et AS nameEt
+         FROM sauna_options
+         WHERE active = 1
+         ORDER BY sort_order, id`,
+      ),
+      pool.query(
+        `SELECT
+          id,
+          name_et AS nameEt
+         FROM transport_options
+         WHERE active = 1
+         ORDER BY sort_order, id`,
+      ),
+    ])
+
+    response.json({
+      rooms: rooms.map((room) => ({
+        ...room,
+        sleeps: Number(room.sleeps),
+      })),
+      saunaOptions,
+      transportOptions,
+    })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not load booking options.',
       code: error.code,
     })
   }
@@ -429,6 +739,28 @@ app.delete('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
   }
 })
 
+app.post('/api/admin/bookings', requireAdmin, async (request, response) => {
+  const payload = request.body
+  const errors = validateBookingPayload(payload)
+
+  if (errors.length > 0) {
+    response.status(400).json({ errors })
+    return
+  }
+
+  try {
+    const result = await createBooking({ payload, status: payload.status ?? 'confirmed' })
+
+    response.status(201).json({
+      bookingId: result.bookingId,
+      emailSent: false,
+      estimate: result.estimate,
+    })
+  } catch (error) {
+    response.status(400).json({ error: error.message })
+  }
+})
+
 app.post('/api/bookings', async (request, response) => {
   const payload = request.body
   const errors = validateBookingPayload(payload)
@@ -436,6 +768,49 @@ app.post('/api/bookings', async (request, response) => {
   if (errors.length > 0) {
     response.status(400).json({ errors })
     return
+  }
+
+  try {
+    const result = await createBooking({ payload, status: 'pending' })
+    let emailSent = false
+
+    try {
+      emailSent = await sendBookingNotification({
+        bookingId: result.bookingId,
+        estimate: result.rawEstimate,
+        payload,
+      })
+    } catch (emailError) {
+      console.error(`Booking ${result.bookingId} notification failed`, emailError)
+    }
+
+    response.status(201).json({
+      bookingId: result.bookingId,
+      emailSent,
+      estimate: result.estimate,
+    })
+  } catch (error) {
+    response.status(400).json({ error: error.message })
+  }
+})
+
+app.use(express.static(publicDir))
+
+app.use('/api', (_request, response) => {
+  response.status(404).json({ error: 'Not found' })
+})
+
+app.use((_request, response) => {
+  response.sendFile(indexHtmlPath)
+})
+
+app.listen(port, () => {
+  console.log(`Booking API listening on port ${port}`)
+})
+
+async function createBooking({ payload, status }) {
+  if (!['pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'expired'].includes(status)) {
+    throw new Error('Invalid booking status.')
   }
 
   const connection = await pool.getConnection()
@@ -464,7 +839,7 @@ app.post('/api/bookings', async (request, response) => {
         customer_message,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         payload.checkIn,
         payload.checkOut,
@@ -481,6 +856,7 @@ app.post('/api/bookings', async (request, response) => {
         customer.email ?? null,
         customer.phone ?? null,
         customer.message ?? null,
+        status,
       ],
     )
 
@@ -495,21 +871,9 @@ app.post('/api/bookings', async (request, response) => {
     )
 
     await connection.commit()
-    let emailSent = false
 
-    try {
-      emailSent = await sendBookingNotification({
-        bookingId: bookingResult.insertId,
-        estimate,
-        payload,
-      })
-    } catch (emailError) {
-      console.error(`Booking ${bookingResult.insertId} notification failed`, emailError)
-    }
-
-    response.status(201).json({
+    return {
       bookingId: bookingResult.insertId,
-      emailSent,
       estimate: {
         roomTotal: estimate.roomTotal,
         saunaTotal: estimate.saunaTotal,
@@ -517,28 +881,15 @@ app.post('/api/bookings', async (request, response) => {
         total: estimate.total,
         currency: 'EUR',
       },
-    })
+      rawEstimate: estimate,
+    }
   } catch (error) {
     await connection.rollback()
-    response.status(400).json({ error: error.message })
+    throw error
   } finally {
     connection.release()
   }
-})
-
-app.use(express.static(publicDir))
-
-app.use('/api', (_request, response) => {
-  response.status(404).json({ error: 'Not found' })
-})
-
-app.use((_request, response) => {
-  response.sendFile(indexHtmlPath)
-})
-
-app.listen(port, () => {
-  console.log(`Booking API listening on port ${port}`)
-})
+}
 
 function validateAdminRoomPayload(payload) {
   const errors = []
@@ -598,6 +949,157 @@ function validateAdminRoomPayload(payload) {
   })
 
   return errors
+}
+
+function getSiteContent(rows) {
+  const values = Object.fromEntries(rows.map((row) => [row.keyName, row]))
+
+  return {
+    en: {
+      footerEmail: values.footer_email?.valueEn,
+      footerOrganization: values.footer_organization?.valueEn,
+      guesthouseName: values.guesthouse_name?.valueEn,
+      hero: {
+        description: values.hero_description?.valueEn,
+        eyebrow: values.hero_eyebrow?.valueEn,
+        title: values.hero_title?.valueEn,
+      },
+    },
+    et: {
+      footerEmail: values.footer_email?.valueEt,
+      footerOrganization: values.footer_organization?.valueEt,
+      guesthouseName: values.guesthouse_name?.valueEt,
+      hero: {
+        description: values.hero_description?.valueEt,
+        eyebrow: values.hero_eyebrow?.valueEt,
+        title: values.hero_title?.valueEt,
+      },
+    },
+  }
+}
+
+function getSiteContentValue(payload, language, field) {
+  const languageContent = payload?.[language] ?? {}
+
+  if (field.startsWith('hero_')) {
+    return languageContent.hero?.[field.replace('hero_', '')] ?? ''
+  }
+
+  if (field === 'guesthouse_name') {
+    return languageContent.guesthouseName ?? ''
+  }
+
+  if (field === 'footer_organization') {
+    return languageContent.footerOrganization ?? ''
+  }
+
+  if (field === 'footer_email') {
+    return languageContent.footerEmail ?? ''
+  }
+
+  return ''
+}
+
+function validateSiteContentPayload(payload) {
+  const errors = []
+
+  if (!payload || typeof payload !== 'object') {
+    return ['Site content is required.']
+  }
+
+  ;['en', 'et'].forEach((language) => {
+    siteContentFields.forEach((field) => {
+      const value = getSiteContentValue(payload, language, field)
+
+      if (!value.trim()) {
+        errors.push(`${language}: ${field} is required.`)
+      }
+
+      if (value.length > 600) {
+        errors.push(`${language}: ${field} must be 600 characters or less.`)
+      }
+    })
+
+    const email = getSiteContentValue(payload, language, 'footer_email')
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errors.push(`${language}: footer email must be valid.`)
+    }
+  })
+
+  return errors
+}
+
+function validateAdminServicesPayload(payload) {
+  const errors = []
+
+  if (!payload || typeof payload !== 'object') {
+    return ['Services are required.']
+  }
+
+  if (!Array.isArray(payload.saunaOptions)) {
+    errors.push('Sauna options are required.')
+  } else {
+    payload.saunaOptions.forEach((option) => {
+      validateServiceOption({
+        errors,
+        option,
+        priceKey: 'price',
+        serviceName: 'Sauna option',
+      })
+    })
+
+    if (!payload.saunaOptions.some((option) => option.id === 'none')) {
+      errors.push('No sauna option is required.')
+    }
+  }
+
+  if (!Array.isArray(payload.transportOptions)) {
+    errors.push('Transport options are required.')
+  } else {
+    payload.transportOptions.forEach((option) => {
+      validateServiceOption({
+        errors,
+        option,
+        priceKey: 'pricePerPerson',
+        serviceName: 'Transport option',
+      })
+
+      if (option.descriptionEn && option.descriptionEn.length > 255) {
+        errors.push('English transport description must be 255 characters or less.')
+      }
+
+      if (option.descriptionEt && option.descriptionEt.length > 255) {
+        errors.push('Estonian transport description must be 255 characters or less.')
+      }
+    })
+
+    if (!payload.transportOptions.some((option) => option.id === 'none')) {
+      errors.push('No transport option is required.')
+    }
+  }
+
+  return errors
+}
+
+function validateServiceOption({ errors, option, priceKey, serviceName }) {
+  if (!option?.id) {
+    errors.push(`${serviceName} ID is required.`)
+  }
+
+  if (!option?.nameEn?.trim()) {
+    errors.push(`${serviceName} English name is required.`)
+  }
+
+  if (!option?.nameEt?.trim()) {
+    errors.push(`${serviceName} Estonian name is required.`)
+  }
+
+  const price = Number(option?.[priceKey])
+
+  if (!Number.isFinite(price) || price < 0) {
+    errors.push(`${serviceName} price must be 0 or more.`)
+  }
 }
 
 function requireAdmin(request, response, next) {

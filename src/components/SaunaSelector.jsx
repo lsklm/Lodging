@@ -48,7 +48,7 @@ export function SaunaSelector({
           >
             <Card.Body>
               <Stack gap={2}>
-                <Text fontWeight="700">{copy.sauna.options[option.id]}</Text>
+                <Text fontWeight="700">{option.name ?? copy.sauna.options[option.id]}</Text>
                 {option.price > 0 && (
                   <Text fontWeight="900">
                     {option.price} {copy.sauna.perHour}

@@ -15,23 +15,21 @@ export function Header({ copy, language, onLanguageChange }) {
       <Link href="/" color="#0b3d4a" fontSize="lg" fontWeight="700">
         {copy.guesthouseName}
       </Link>
-      <HStack gap={{ base: 4, md: 5 }} wrap="wrap">
-        <Link href="#rooms" color="#4a6570" fontSize="sm">
+      <HStack gap={{ base: 5, md: 8 }} wrap="wrap">
+        <Link href="#rooms" color="#4a6570" fontSize="md" fontWeight="500">
           {copy.nav.rooms}
         </Link>
-        <Link href="#summary" color="#4a6570" fontSize="sm">
+        <Link href="#summary" color="#4a6570" fontSize="md" fontWeight="500">
           {copy.nav.booking}
         </Link>
-        <Link href="#contact" color="#4a6570" fontSize="sm">
+        <Link href="#contact" color="#4a6570" fontSize="md" fontWeight="500">
           {copy.nav.contact}
         </Link>
         <Link
           aria-label="Admin"
-          border="1px solid #dbeeee"
-          borderRadius="full"
           color="#4a6570"
           display="inline-flex"
-          fontSize="sm"
+          fontSize="3xl"
           h="32px"
           href="/admin"
           justifyContent="center"

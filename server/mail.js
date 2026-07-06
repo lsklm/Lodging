@@ -18,33 +18,72 @@ function getTransporter() {
   return transporter
 }
 
+function formatDisplayDate(value) {
+  const [year, month, day] = value.split('-')
+
+  if (!year || !month || !day) {
+    return value
+  }
+
+  return `${day}.${month}.${year}`
+}
+
+function getPlural(value, one, other) {
+  return Number(value) === 1 ? one : other
+}
+
+function getSaunaLine({ estimate }) {
+  if (estimate.saunaOptionId === 'none' || estimate.sauna.evenings < 1) {
+    return 'Saun: ilma saunata'
+  }
+
+  return [
+    `Saun: ${estimate.saunaOptionNameEt}`,
+    `  ${estimate.sauna.evenings} ${getPlural(estimate.sauna.evenings, 'õhtu', 'õhtut')}`,
+    `  ${estimate.sauna.hours} ${getPlural(estimate.sauna.hours, 'tund', 'tundi')}`,
+  ].join('\n')
+}
+
+function getTransportLine({ estimate }) {
+  if (estimate.transportOptionId === 'none') {
+    return 'Transport: ilma paaditranspordita'
+  }
+
+  return `Transport: ${estimate.transportOptionNameEt}`
+}
+
 export async function sendBookingNotification({ bookingId, estimate, payload }) {
   if (!process.env.ADMIN_EMAIL || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
     return false
   }
 
   const customer = payload.customer ?? {}
-  const subject = `New booking request #${bookingId}`
+  const subject = `Uus broneeringusoov #${bookingId}`
+  const roomLines = estimate.bookingRooms.map((room) => (
+    `  ${room.nameEt}: ${room.guests} ${getPlural(room.guests, 'inimene', 'inimest')} (${room.nightlyPrice} EUR / öö)`
+  ))
   const text = [
-    `Booking request #${bookingId}`,
+    `Broneeringusoov #${bookingId}`,
     '',
-    `Dates: ${payload.checkIn} - ${payload.checkOut}`,
-    `Guests: ${payload.guests}`,
-    `Rooms: ${payload.roomIds.join(', ')}`,
-    `Room guest counts: ${JSON.stringify(payload.roomGuestCounts)}`,
-    `Sauna: ${payload.saunaId} (${estimate.sauna.evenings} evenings, ${estimate.sauna.hours} hours)`,
-    `Transport: ${payload.transportId}`,
+    `Kuupäevad: ${formatDisplayDate(payload.checkIn)} - ${formatDisplayDate(payload.checkOut)}`,
+    `Külalisi: ${payload.guests}`,
     '',
-    `Room total: ${estimate.roomTotal} EUR`,
-    `Sauna total: ${estimate.saunaTotal} EUR`,
-    `Transport total: ${estimate.transportTotal} EUR`,
-    `Total: ${estimate.total} EUR`,
+    'Toad:',
+    ...roomLines,
     '',
-    `Name: ${customer.name ?? ''}`,
-    `Email: ${customer.email ?? ''}`,
-    `Phone: ${customer.phone ?? ''}`,
+    getSaunaLine({ estimate }),
+    getTransportLine({ estimate }),
     '',
-    `Message: ${customer.message ?? ''}`,
+    `Tubade hind: ${estimate.roomTotal} EUR`,
+    `Sauna: ${estimate.saunaTotal} EUR`,
+    `Transport: ${estimate.transportTotal} EUR`,
+    `Kokku: ${estimate.total} EUR`,
+    '',
+    `Nimi: ${customer.name ?? ''}`,
+    `E-post: ${customer.email ?? ''}`,
+    `Telefon: ${customer.phone ?? ''}`,
+    '',
+    `Sõnum: ${customer.message ?? ''}`,
   ].join('\n')
 
   await getTransporter().sendMail({

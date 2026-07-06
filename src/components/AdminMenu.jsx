@@ -1,25 +1,5 @@
-import { Box, Button, Link, Stack } from '@chakra-ui/react'
-
-function HomeIcon() {
-  return (
-    <Box
-      as="svg"
-      aria-hidden="true"
-      fill="none"
-      h="20px"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-      w="20px"
-    >
-      <path d="M3 10.5 12 3l9 7.5" />
-      <path d="M5 10v10h14V10" />
-      <path d="M9 20v-6h6v6" />
-    </Box>
-  )
-}
+import { Button, Link, Stack } from '@chakra-ui/react'
+import { HomeIcon } from './AdminIcons'
 
 function AdminMenuLink({ active, children, href }) {
   return (
@@ -34,7 +14,7 @@ function AdminMenuLink({ active, children, href }) {
   )
 }
 
-export function AdminMenu({ activePage, isAuthenticated, onLogout }) {
+export function AdminMenu({ activePage, onLogout }) {
   return (
     <Stack align="center" direction="row" gap={{ base: 5, md: 8 }} wrap="wrap">
       <Link
@@ -51,17 +31,21 @@ export function AdminMenu({ activePage, isAuthenticated, onLogout }) {
       <AdminMenuLink active={activePage === 'rooms'} href="/admin/rooms">
         Toad
       </AdminMenuLink>
-      {isAuthenticated && (
-        <Button
-          bg="#be123c"
-          borderRadius="xl"
-          color="white"
-          size="sm"
-          onClick={onLogout}
-        >
-          Logi välja
-        </Button>
-      )}
+      <AdminMenuLink active={activePage === 'services'} href="/admin/services">
+        Lisateenused
+      </AdminMenuLink>
+      <AdminMenuLink active={activePage === 'content'} href="/admin/content">
+        Sisu
+      </AdminMenuLink>
+      <Button
+        bg="#be123c"
+        borderRadius="xl"
+        color="white"
+        size="sm"
+        onClick={onLogout}
+      >
+        Logi välja
+      </Button>
     </Stack>
   )
 }

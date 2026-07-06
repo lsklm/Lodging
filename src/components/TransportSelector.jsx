@@ -30,8 +30,8 @@ export function TransportSelector({ booking, copy, transportOptions, onTransport
             >
               <Card.Body>
                 <Stack gap={2}>
-                  <Text fontWeight="700">{optionCopy.name}</Text>
-                  <Text color="#5d737b">{optionCopy.description}</Text>
+                  <Text fontWeight="700">{option.name ?? optionCopy.name}</Text>
+                  <Text color="#5d737b">{option.description ?? optionCopy.description}</Text>
                   {option.pricePerPerson > 0 && (
                     <Text fontWeight="900">
                       {option.pricePerPerson} {copy.transport.perPerson}

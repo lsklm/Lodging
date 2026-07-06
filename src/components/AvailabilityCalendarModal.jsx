@@ -1,0 +1,276 @@
+import { Box, Button, Grid, Heading, Stack, Text } from '@chakra-ui/react'
+import { useEffect, useMemo, useState } from 'react'
+import { formatDisplayDate } from '../utils/booking'
+
+const roomColors = ['#065f46', '#84cc16', '#b45309', '#7c3aed']
+const weekdayLabels = {
+  en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+  et: ['E', 'T', 'K', 'N', 'R', 'L', 'P'],
+}
+
+function addMonths(dateValue, months) {
+  const date = new Date(`${dateValue}T00:00:00Z`)
+  date.setUTCMonth(date.getUTCMonth() + months)
+  date.setUTCDate(1)
+
+  return date.toISOString().slice(0, 10)
+}
+
+function addDays(dateValue, days) {
+  const date = new Date(`${dateValue}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+
+  return date.toISOString().slice(0, 10)
+}
+
+function getMonthStart(dateValue) {
+  const date = new Date(`${dateValue}T00:00:00Z`)
+  date.setUTCDate(1)
+
+  return date.toISOString().slice(0, 10)
+}
+
+function getCalendarDays(monthStart) {
+  const monthDate = new Date(`${monthStart}T00:00:00Z`)
+  const gridStart = new Date(monthDate)
+  const weekday = gridStart.getUTCDay() || 7
+
+  gridStart.setUTCDate(gridStart.getUTCDate() - weekday + 1)
+
+  return Array.from({ length: 42 }, (_item, index) => {
+    const date = new Date(gridStart)
+    date.setUTCDate(gridStart.getUTCDate() + index)
+
+    return {
+      date: date.toISOString().slice(0, 10),
+      inMonth: date.getUTCMonth() === monthDate.getUTCMonth(),
+    }
+  })
+}
+
+function getRoomName(room, language) {
+  return language === 'en' ? room.nameEn : room.nameEt
+}
+
+function getLegendRoomLabel(room, language) {
+  const roomName = getRoomName(room, language)
+
+  return language === 'en' ? `${roomName} occupied` : `${roomName} hõivatud`
+}
+
+function getMonthLabel(monthStart, language) {
+  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'et-EE', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(`${monthStart}T00:00:00Z`))
+}
+
+function isDateInRange(date, range) {
+  return date >= range.startDate && date < range.endDate
+}
+
+export function AvailabilityCalendarModal({
+  apiBaseUrl,
+  booking,
+  copy,
+  language,
+  onClose,
+  rooms,
+}) {
+  const [monthStart, setMonthStart] = useState(getMonthStart(booking.checkIn))
+  const [ranges, setRanges] = useState([])
+  const [error, setError] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const visibleMonths = useMemo(() => (
+    [0, 1, 2].map((monthOffset) => addMonths(monthStart, monthOffset))
+  ), [monthStart])
+  const roomsById = useMemo(() => (
+    Object.fromEntries(rooms.map((room, index) => [
+      room.id,
+      {
+        ...room,
+        color: roomColors[index % roomColors.length],
+      },
+    ]))
+  ), [rooms])
+
+  useEffect(() => {
+    let cancelled = false
+    const start = visibleMonths[0]
+    const end = addMonths(start, visibleMonths.length)
+
+    async function loadCalendar() {
+      setIsLoading(true)
+      setError('')
+
+      try {
+        const searchParams = new URLSearchParams({ end, start })
+        const response = await fetch(`${apiBaseUrl}/api/calendar?${searchParams}`)
+        const result = await response.json().catch(() => ({}))
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Kalendrit ei õnnestunud laadida.')
+        }
+
+        if (!cancelled) {
+          setRanges(result.ranges ?? [])
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setRanges([])
+          setError(loadError.message)
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    loadCalendar()
+
+    return () => {
+      cancelled = true
+    }
+  }, [apiBaseUrl, visibleMonths])
+
+  return (
+    <Box
+      alignItems="center"
+      bg="rgba(16, 42, 51, 0.35)"
+      display="flex"
+      inset={0}
+      justifyContent="center"
+      p={4}
+      position="fixed"
+      zIndex={30}
+      onClick={onClose}
+    >
+      <Box
+        aria-modal="true"
+        bg="white"
+        border="1px solid #dbeeee"
+        borderRadius="2xl"
+        maxH="90vh"
+        maxW="1040px"
+        overflow="auto"
+        p={{ base: 4, md: 6 }}
+        role="dialog"
+        w="100%"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Stack gap={5}>
+          <Grid alignItems="center" gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr auto' }}>
+            <Box>
+              <Heading color="#0b3d4a" fontSize="2xl">
+                {copy.calendar?.title ?? 'Saadavuse kalender'}
+              </Heading>
+              <Text color="#5d737b">
+                {formatDisplayDate(visibleMonths[0])} - {formatDisplayDate(addDays(addMonths(visibleMonths[0], visibleMonths.length), -1))}
+              </Text>
+            </Box>
+            <Stack direction="row" gap={2}>
+              <Button borderRadius="xl" variant="outline" onClick={() => setMonthStart(addMonths(monthStart, -1))}>
+                {copy.calendar?.previous ?? 'Eelmine'}
+              </Button>
+              <Button borderRadius="xl" variant="outline" onClick={() => setMonthStart(addMonths(monthStart, 1))}>
+                {copy.calendar?.next ?? 'Järgmine'}
+              </Button>
+              <Button bg="#0f766e" borderRadius="xl" color="white" onClick={onClose}>
+                {copy.calendar?.close ?? 'Sulge'}
+              </Button>
+            </Stack>
+          </Grid>
+
+          <Grid gap={3} gridTemplateColumns={{ base: '1fr', md: 'repeat(3, max-content)' }}>
+            <Stack align="center" direction="row" gap={2}>
+              <Box bg="#f8fcfc" border="1px solid #dbeeee" borderRadius="full" h="10px" w="10px" />
+              <Text color="#4a6570" fontSize="sm" whiteSpace="nowrap">
+                {copy.calendar?.free ?? 'Vaba'}
+              </Text>
+            </Stack>
+            {rooms.map((room, index) => (
+              <Stack align="center" direction="row" gap={2} key={room.id}>
+                <Box bg={roomColors[index % roomColors.length]} borderRadius="full" h="10px" w="10px" />
+                <Text color="#4a6570" fontSize="sm" whiteSpace="nowrap">
+                  {getLegendRoomLabel(room, language)}
+                </Text>
+              </Stack>
+            ))}
+          </Grid>
+
+          {error && (
+            <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>
+              <Text fontSize="sm">{error}</Text>
+            </Box>
+          )}
+
+          <Grid gap={5} gridTemplateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }}>
+            {visibleMonths.map((month, index) => (
+              <MonthCalendar
+                key={month}
+                display={{ base: index === 0 ? 'flex' : 'none', md: 'flex' }}
+                isLoading={isLoading}
+                language={language}
+                monthStart={month}
+                ranges={ranges}
+                roomsById={roomsById}
+              />
+            ))}
+          </Grid>
+        </Stack>
+      </Box>
+    </Box>
+  )
+}
+
+function MonthCalendar({ display, isLoading, language, monthStart, ranges, roomsById }) {
+  const days = getCalendarDays(monthStart)
+
+  return (
+    <Stack display={display} gap={3}>
+      <Heading as="h3" color="#0b3d4a" fontSize="lg" textTransform="capitalize">
+        {getMonthLabel(monthStart, language)}
+      </Heading>
+      <Grid gap={1} gridTemplateColumns="repeat(7, minmax(0, 1fr))">
+        {(weekdayLabels[language] ?? weekdayLabels.et).map((weekday) => (
+          <Text color="#5d737b" fontSize="xs" fontWeight="800" key={weekday} textAlign="center">
+            {weekday}
+          </Text>
+        ))}
+        {days.map((day) => {
+          const occupiedRooms = ranges
+            .filter((range) => isDateInRange(day.date, range))
+            .map((range) => roomsById[range.roomId])
+            .filter(Boolean)
+
+          return (
+            <Box
+              bg={occupiedRooms.length > 0 ? '#fff7ed' : '#f8fcfc'}
+              border="1px solid"
+              borderColor={day.inMonth ? '#dbeeee' : '#edf5f5'}
+              borderRadius="lg"
+              color={day.inMonth ? '#102a33' : '#9db0b7'}
+              key={day.date}
+              minH="46px"
+              opacity={isLoading ? 0.55 : 1}
+              p={1}
+              title={
+                occupiedRooms.length
+                  ? occupiedRooms.map((room) => getRoomName(room, language)).join(', ')
+                  : 'Vaba'
+              }
+            >
+              <Text fontSize="sm" fontWeight="700">{Number(day.date.slice(8, 10))}</Text>
+              <Stack direction="row" gap="2px" mt={1}>
+                {occupiedRooms.map((room) => (
+                  <Box bg={room.color} borderRadius="full" h="5px" key={room.id} flex="1" />
+                ))}
+              </Stack>
+            </Box>
+          )
+        })}
+      </Grid>
+    </Stack>
+  )
+}
