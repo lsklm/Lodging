@@ -14,7 +14,7 @@
 - [x] Block room dates manually without creating a booking.
 - [x] Add or edit bookings directly from the calendar.
 - [x] Search and filter bookings by date, client, room, and status.
-- [ ] Export bookings as CSV.
+- [x] Export bookings as CSV.
 
 ## Pricing & Availability
 
@@ -37,7 +37,7 @@
 
 ## Security & Operations
 
-- [ ] Replace Basic Auth/sessionStorage with stronger admin authentication.
+- [x] Replace Basic Auth/sessionStorage with stronger admin authentication.
 - [ ] Add an audit log for admin actions.
 - [ ] Define MariaDB backup and restore process.
 - [ ] Add server error logging and monitoring.

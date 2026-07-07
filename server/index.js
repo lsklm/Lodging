@@ -31,6 +31,10 @@ const normalizedHoldMinutes = Number.isFinite(holdMinutes) && holdMinutes > 0 ? 
 const shopifyScopes = 'write_draft_orders,read_draft_orders,read_orders'
 const shopifyCallbackPath = '/api/shopify/callback'
 const shopifyApiVersion = process.env.SHOPIFY_API_VERSION ?? '2026-07'
+const adminSessionHours = Number(process.env.ADMIN_SESSION_HOURS ?? 8)
+const normalizedAdminSessionHours = (
+  Number.isFinite(adminSessionHours) && adminSessionHours > 0 ? adminSessionHours : 8
+)
 
 app.set('trust proxy', true)
 app.use('/api/shopify/webhooks', express.raw({ type: 'application/json' }))
@@ -191,6 +195,33 @@ app.get('/api/config', async (_request, response) => {
       code: error.code,
     })
   }
+})
+
+app.post('/api/admin/login', async (request, response) => {
+  const expectedUser = process.env.ADMIN_USER
+  const expectedPassword = process.env.ADMIN_PASSWORD
+
+  if (!expectedUser || !expectedPassword) {
+    response.status(503).json({ error: 'Admin access is not configured.' })
+    return
+  }
+
+  const user = typeof request.body?.user === 'string' ? request.body.user : ''
+  const password = typeof request.body?.password === 'string' ? request.body.password : ''
+
+  if (
+    !user
+    || !password
+    || !safeCompare(user, expectedUser)
+    || !safeCompare(password, expectedPassword)
+  ) {
+    response.status(401).json({ error: 'Vale kasutajanimi või parool.' })
+    return
+  }
+
+  response.json({
+    token: createAdminSessionToken({ user }),
+  })
 })
 
 app.get('/api/admin/content', requireAdmin, async (_request, response) => {
@@ -500,74 +531,34 @@ app.get('/api/admin/bookings', requireAdmin, async (request, response) => {
   try {
     await expireBookingHolds()
 
-    const whereClauses = []
-    const whereParams = []
-
-    if (filters.search) {
-      whereClauses.push(`(
-        CAST(id AS CHAR) LIKE ?
-        OR customer_name LIKE ?
-        OR customer_email LIKE ?
-        OR customer_phone LIKE ?
-      )`)
-      whereParams.push(...Array.from({ length: 4 }, () => `%${filters.search}%`))
-    }
-
-    if (filters.status) {
-      whereClauses.push('status = ?')
-      whereParams.push(filters.status)
-    }
-
-    if (filters.roomId) {
-      whereClauses.push(
-        `EXISTS (
-          SELECT 1
-          FROM booking_rooms
-          WHERE booking_rooms.booking_id = bookings.id
-            AND booking_rooms.room_id = ?
-        )`,
-      )
-      whereParams.push(filters.roomId)
-    }
-
-    if (filters.dateFrom) {
-      whereClauses.push('check_out > ?')
-      whereParams.push(filters.dateFrom)
-    }
-
-    if (filters.dateTo) {
-      whereClauses.push('check_in <= ?')
-      whereParams.push(filters.dateTo)
-    }
-
-    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : ''
+    const { whereParams, whereSql } = getAdminBookingWhere(filters)
     const [bookings] = await pool.query(
       `SELECT
-        id,
-        DATE_FORMAT(check_in, '%Y-%m-%d') AS checkIn,
-        DATE_FORMAT(check_out, '%Y-%m-%d') AS checkOut,
-        guests,
-        sauna_option_id AS saunaId,
-        sauna_evenings AS saunaEvenings,
-        sauna_hours AS saunaHours,
-        transport_option_id AS transportId,
-        room_total AS roomTotal,
-        sauna_total AS saunaTotal,
-        transport_total AS transportTotal,
-        total_price AS totalPrice,
-        currency,
-        customer_name AS customerName,
-        customer_email AS customerEmail,
-        customer_phone AS customerPhone,
-        customer_message AS customerMessage,
-        status,
-        payment_status AS paymentStatus,
-        hold_expires_at AS holdExpiresAt,
-        confirmation_sent_at AS confirmationSentAt,
-        created_at AS createdAt
+        bookings.id,
+        DATE_FORMAT(bookings.check_in, '%Y-%m-%d') AS checkIn,
+        DATE_FORMAT(bookings.check_out, '%Y-%m-%d') AS checkOut,
+        bookings.guests,
+        bookings.sauna_option_id AS saunaId,
+        bookings.sauna_evenings AS saunaEvenings,
+        bookings.sauna_hours AS saunaHours,
+        bookings.transport_option_id AS transportId,
+        bookings.room_total AS roomTotal,
+        bookings.sauna_total AS saunaTotal,
+        bookings.transport_total AS transportTotal,
+        bookings.total_price AS totalPrice,
+        bookings.currency,
+        bookings.customer_name AS customerName,
+        bookings.customer_email AS customerEmail,
+        bookings.customer_phone AS customerPhone,
+        bookings.customer_message AS customerMessage,
+        bookings.status,
+        bookings.payment_status AS paymentStatus,
+        bookings.hold_expires_at AS holdExpiresAt,
+        bookings.confirmation_sent_at AS confirmationSentAt,
+        bookings.created_at AS createdAt
        FROM bookings
        ${whereSql}
-       ORDER BY created_at DESC, id DESC
+       ORDER BY bookings.created_at DESC, bookings.id DESC
        LIMIT ?`,
       [...whereParams, limit],
     )
@@ -606,6 +597,76 @@ app.get('/api/admin/bookings', requireAdmin, async (request, response) => {
   } catch (error) {
     response.status(500).json({
       error: 'Could not load bookings.',
+      code: error.code,
+    })
+  }
+})
+
+app.get('/api/admin/bookings.csv', requireAdmin, async (request, response) => {
+  const filters = getAdminBookingFilters(request.query)
+
+  try {
+    await expireBookingHolds()
+
+    const { whereParams, whereSql } = getAdminBookingWhere(filters)
+    const [bookings] = await pool.query(
+      `SELECT
+        bookings.id,
+        DATE_FORMAT(bookings.check_in, '%Y-%m-%d') AS checkIn,
+        DATE_FORMAT(bookings.check_out, '%Y-%m-%d') AS checkOut,
+        bookings.guests,
+        bookings.sauna_option_id AS saunaId,
+        sauna_options.name_et AS saunaNameEt,
+        bookings.sauna_evenings AS saunaEvenings,
+        bookings.sauna_hours AS saunaHours,
+        bookings.transport_option_id AS transportId,
+        transport_options.name_et AS transportNameEt,
+        bookings.room_total AS roomTotal,
+        bookings.sauna_total AS saunaTotal,
+        bookings.transport_total AS transportTotal,
+        bookings.total_price AS totalPrice,
+        bookings.currency,
+        bookings.customer_name AS customerName,
+        bookings.customer_email AS customerEmail,
+        bookings.customer_phone AS customerPhone,
+        bookings.customer_message AS customerMessage,
+        bookings.status,
+        bookings.payment_status AS paymentStatus,
+        bookings.created_at AS createdAt
+       FROM bookings
+       INNER JOIN sauna_options ON sauna_options.id = bookings.sauna_option_id
+       INNER JOIN transport_options ON transport_options.id = bookings.transport_option_id
+       ${whereSql}
+       ORDER BY bookings.created_at DESC, bookings.id DESC
+       LIMIT 1000`,
+      whereParams,
+    )
+    const bookingIds = bookings.map((booking) => booking.id)
+    let roomRows = []
+
+    if (bookingIds.length > 0) {
+      const placeholders = bookingIds.map(() => '?').join(', ')
+      ;[roomRows] = await pool.query(
+        `SELECT
+          booking_rooms.booking_id AS bookingId,
+          rooms.name_et AS roomNameEt,
+          booking_rooms.guests,
+          booking_rooms.nightly_price AS nightlyPrice
+         FROM booking_rooms
+         INNER JOIN rooms ON rooms.id = booking_rooms.room_id
+         WHERE booking_rooms.booking_id IN (${placeholders})
+         ORDER BY booking_rooms.booking_id DESC, rooms.sort_order, rooms.id`,
+        bookingIds,
+      )
+    }
+
+    response
+      .setHeader('Content-Type', 'text/csv; charset=utf-8')
+      .setHeader('Content-Disposition', 'attachment; filename="keri-bookings.csv"')
+      .send(getBookingsCsv({ bookings, roomRows }))
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not export bookings.',
       code: error.code,
     })
   }
@@ -1469,6 +1530,139 @@ function getAdminBookingFilters(query) {
   }
 }
 
+function getAdminBookingWhere(filters) {
+  const whereClauses = []
+  const whereParams = []
+
+  if (filters.search) {
+    whereClauses.push(`(
+      CAST(bookings.id AS CHAR) LIKE ?
+      OR bookings.customer_name LIKE ?
+      OR bookings.customer_email LIKE ?
+      OR bookings.customer_phone LIKE ?
+    )`)
+    whereParams.push(...Array.from({ length: 4 }, () => `%${filters.search}%`))
+  }
+
+  if (filters.status) {
+    whereClauses.push('bookings.status = ?')
+    whereParams.push(filters.status)
+  }
+
+  if (filters.roomId) {
+    whereClauses.push(
+      `EXISTS (
+        SELECT 1
+        FROM booking_rooms
+        WHERE booking_rooms.booking_id = bookings.id
+          AND booking_rooms.room_id = ?
+      )`,
+    )
+    whereParams.push(filters.roomId)
+  }
+
+  if (filters.dateFrom) {
+    whereClauses.push('bookings.check_out > ?')
+    whereParams.push(filters.dateFrom)
+  }
+
+  if (filters.dateTo) {
+    whereClauses.push('bookings.check_in <= ?')
+    whereParams.push(filters.dateTo)
+  }
+
+  return {
+    whereParams,
+    whereSql: whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '',
+  }
+}
+
+function getBookingsCsv({ bookings, roomRows }) {
+  const header = [
+    'Broneering',
+    'Olek',
+    'Makse olek',
+    'Klient',
+    'E-post',
+    'Telefon',
+    'Saabumine',
+    'Lahkumine',
+    'Külalisi',
+    'Toad',
+    'Saun',
+    'Transport',
+    'Kokku',
+    'Valuuta',
+    'Loodud',
+  ]
+  const rows = bookings.map((booking) => {
+    const bookingRooms = roomRows.filter((room) => room.bookingId === booking.id)
+
+    return [
+      booking.id,
+      booking.status,
+      booking.paymentStatus,
+      booking.customerName,
+      booking.customerEmail,
+      booking.customerPhone,
+      booking.checkIn,
+      booking.checkOut,
+      booking.guests,
+      bookingRooms.map((room) => (
+        `${room.roomNameEt}: ${room.guests} inimest (${Number(room.nightlyPrice)} EUR / öö)`
+      )).join('; '),
+      getCsvSaunaText(booking),
+      getCsvTransportText(booking),
+      Number(booking.totalPrice),
+      booking.currency,
+      formatCsvCreatedDate(booking.createdAt),
+    ]
+  })
+
+  return [header, ...rows].map((row) => row.map(escapeCsvValue).join(',')).join('\n')
+}
+
+function formatCsvCreatedDate(value) {
+  if (!value) {
+    return ''
+  }
+
+  const date = value instanceof Date ? value : new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+
+  return new Intl.DateTimeFormat('et-EE', {
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+    minute: '2-digit',
+    month: '2-digit',
+    second: '2-digit',
+    timeZone: 'Europe/Tallinn',
+    year: 'numeric',
+  }).format(date)
+}
+
+function getCsvSaunaText(booking) {
+  if (booking.saunaId === 'none' || Number(booking.saunaEvenings) < 1) {
+    return 'Ilma saunata'
+  }
+
+  return `${booking.saunaNameEt}: ${booking.saunaEvenings} õhtut, ${booking.saunaHours} tundi`
+}
+
+function getCsvTransportText(booking) {
+  return booking.transportId === 'none' ? 'Ilma transpordita' : booking.transportNameEt
+}
+
+function escapeCsvValue(value) {
+  const stringValue = value === null || value === undefined ? '' : String(value)
+
+  return `"${stringValue.replaceAll('"', '""')}"`
+}
+
 function normalizeShopifyShop(value) {
   if (typeof value !== 'string') {
     return ''
@@ -2085,22 +2279,14 @@ function validateServiceOption({ errors, option, priceKey, serviceName }) {
 }
 
 function requireAdmin(request, response, next) {
-  const expectedUser = process.env.ADMIN_USER
-  const expectedPassword = process.env.ADMIN_PASSWORD
-
-  if (!expectedUser || !expectedPassword) {
+  if (!process.env.ADMIN_USER || !process.env.ADMIN_PASSWORD) {
     response.status(503).json({ error: 'Admin access is not configured.' })
     return
   }
 
-  const credentials = parseBasicAuth(request.headers.authorization)
+  const session = parseAdminSessionToken(request.headers.authorization)
 
-  if (
-    !credentials
-    || !safeCompare(credentials.user, expectedUser)
-    || !safeCompare(credentials.password, expectedPassword)
-  ) {
-    response.setHeader('WWW-Authenticate', 'Basic realm="Keri admin"')
+  if (!session) {
     response.status(401).json({ error: 'Unauthorized' })
     return
   }
@@ -2108,22 +2294,61 @@ function requireAdmin(request, response, next) {
   next()
 }
 
-function parseBasicAuth(authorization) {
-  if (!authorization?.startsWith('Basic ')) {
+function createAdminSessionToken({ user }) {
+  const payload = {
+    exp: Math.floor(Date.now() / 1000) + normalizedAdminSessionHours * 60 * 60,
+    nonce: randomBytes(12).toString('hex'),
+    user,
+  }
+  const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  const signature = signAdminSessionPayload(encodedPayload)
+
+  return `${encodedPayload}.${signature}`
+}
+
+function parseAdminSessionToken(authorization) {
+  if (!authorization?.startsWith('Bearer ')) {
     return null
   }
 
-  const decoded = Buffer.from(authorization.slice(6), 'base64').toString('utf8')
-  const separatorIndex = decoded.indexOf(':')
+  const [encodedPayload, signature] = authorization.slice(7).split('.')
 
-  if (separatorIndex === -1) {
+  if (!encodedPayload || !signature) {
     return null
   }
 
-  return {
-    user: decoded.slice(0, separatorIndex),
-    password: decoded.slice(separatorIndex + 1),
+  const expectedSignature = signAdminSessionPayload(encodedPayload)
+
+  if (!safeCompare(signature, expectedSignature)) {
+    return null
   }
+
+  try {
+    const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'))
+    const expectedUser = process.env.ADMIN_USER
+
+    if (
+      typeof payload.user !== 'string'
+      || !expectedUser
+      || !safeCompare(payload.user, expectedUser)
+      || typeof payload.exp !== 'number'
+      || payload.exp < Math.floor(Date.now() / 1000)
+    ) {
+      return null
+    }
+
+    return payload
+  } catch {
+    return null
+  }
+}
+
+function signAdminSessionPayload(encodedPayload) {
+  return createHmac('sha256', getAdminSessionSecret()).update(encodedPayload).digest('base64url')
+}
+
+function getAdminSessionSecret() {
+  return process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || ''
 }
 
 function safeCompare(value, expectedValue) {

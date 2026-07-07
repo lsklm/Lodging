@@ -70,6 +70,12 @@ function getBookingsPath(filters) {
   return `/api/admin/bookings${query ? `?${query}` : ''}`
 }
 
+function getBookingsCsvPath(filters) {
+  const path = getBookingsPath(filters).replace('/api/admin/bookings', '/api/admin/bookings.csv')
+
+  return path
+}
+
 function updateBookingsUrl(filters) {
   const searchParams = new URLSearchParams()
 
@@ -158,6 +164,7 @@ export function AdminBookings({ apiBaseUrl }) {
   const [expandedBookingIds, setExpandedBookingIds] = useState([])
   const [bookingToDelete, setBookingToDelete] = useState(null)
   const [deletingBookingId, setDeletingBookingId] = useState(null)
+  const [isExporting, setIsExporting] = useState(false)
 
   const handleBookingsLoaded = useCallback((result) => {
     setBookings(result.bookings ?? [])
@@ -234,6 +241,40 @@ export function AdminBookings({ apiBaseUrl }) {
       reload: false,
     })
     setDeletingBookingId(null)
+  }
+
+  async function exportCsv() {
+    setIsExporting(true)
+    admin.setError('')
+
+    try {
+      const response = await fetch(`${apiBaseUrl}${getBookingsCsvPath(filters)}`, {
+        headers: {
+          Authorization: admin.authHeader,
+        },
+      })
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}))
+
+        throw new Error(result.error || 'CSV eksport ebaõnnestus.')
+      }
+
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+
+      link.href = url
+      link.download = 'keri-bookings.csv'
+      document.body.append(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      admin.setError(error.message)
+    } finally {
+      setIsExporting(false)
+    }
   }
 
   if (!admin.isAuthenticated) {
@@ -329,14 +370,26 @@ export function AdminBookings({ apiBaseUrl }) {
                   />
                 </AdminField>
               </Grid>
-              <Stack direction={{ base: 'column', sm: 'row' }} gap={3}>
+              <Grid gap={3} gridTemplateColumns={{ base: '1fr', sm: 'auto auto 1fr auto' }}>
                 <Button bg="#0f766e" borderRadius="2xl" color="white" type="submit">
                   Filtreeri
                 </Button>
                 <Button borderRadius="2xl" variant="outline" onClick={clearFilters}>
                   Tühjenda filtrid
                 </Button>
-              </Stack>
+                <Box display={{ base: 'none', sm: 'block' }} />
+                <Button
+                  bg="#d9f0ee"
+                  border="1px solid #8fcfca"
+                  borderRadius="2xl"
+                  color="#0b3d4a"
+                  justifySelf={{ base: 'stretch', sm: 'end' }}
+                  loading={isExporting}
+                  onClick={exportCsv}
+                >
+                  Ekspordi CSV
+                </Button>
+              </Grid>
             </Stack>
           </AdminCard.Body>
         </AdminCard>

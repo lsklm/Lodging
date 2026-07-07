@@ -1,34 +1,158 @@
-# Keri Magama Guesthouse Booking Frontend
+# Keri Magama Lodging
 
-Vite + React + Chakra UI frontend for a small lodging booking app with three rooms and a sauna add-on.
+Booking application for **Keri Magama külalistemaja**. The project includes a public lodging booking flow, an Estonian/English UI, admin pages for managing bookings and room/service details, MariaDB persistence, email notifications, and Shopify checkout integration.
 
-## Run Locally
+## Tech Stack
+
+- React 19, Vite, Chakra UI
+- Express 5 API server
+- MariaDB via `mysql2`
+- Nodemailer for email
+- Shopify Admin API and webhooks for payment flow
+
+## Project Structure
+
+```text
+src/                    React frontend
+src/components/          Public and admin UI components
+src/hooks/               Shared admin data/save hooks
+src/utils/               Formatting and auth helpers
+src/assets/              Local room and hero images
+server/                 Express API and backend logic
+server/index.js          Main API server
+server/pricing.js        Booking validation, pricing, availability helpers
+server/mail.js           Email notification templates
+server/schema.sql        Base database schema
+server/migrations/       Incremental SQL migrations
+public/                  Static public assets
+dist/                    Production build output
+```
+
+## Setup
+
+Install dependencies:
 
 ```bash
 npm install
+```
+
+Create `server/.env` from `server/.env.example` and fill in the database, SMTP, admin, and Shopify values.
+
+Important environment variables:
+
+```text
+DB_HOST=
+DB_NAME=
+DB_USER=
+DB_PASSWORD=
+ADMIN_USER=
+ADMIN_PASSWORD=
+ADMIN_SESSION_SECRET=
+SMTP_HOST=
+SMTP_USER=
+SMTP_PASSWORD=
+SHOPIFY_SHOP=
+SHOPIFY_CLIENT_ID=
+SHOPIFY_CLIENT_SECRET=
+SHOPIFY_ADMIN_ACCESS_TOKEN=
+SHOPIFY_WEBHOOK_SECRET=
+```
+
+For local frontend development against the production API, set the frontend API base URL as configured in the app environment or Vite setup.
+
+## Development
+
+Run the frontend:
+
+```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually:
+Run the backend:
 
-```text
-http://127.0.0.1:5173/
+```bash
+npm run server:dev
 ```
 
-## Current Scope
+Check the API:
 
-- Booking date and guest controls
-- Three mock room options
-- Sauna add-on choices
-- Booking estimate summary
-- Mock room availability logic
-- Chakra UI layout and form components
-- Placeholder checkout button for the future Shopify flow
+```bash
+curl http://localhost:3000/api/health
+```
 
-## Next Steps
+Build the frontend:
 
-- Add a backend API for real availability
-- Store rooms, bookings, holds, and sauna sessions in MariaDB
-- Create a booking hold before checkout
-- Redirect confirmed holds to Shopify checkout
-- Confirm bookings from Shopify webhooks
+```bash
+npm run build
+```
+
+Lint:
+
+```bash
+npm run lint
+```
+
+Start the production server:
+
+```bash
+npm run server:start
+```
+
+## Database
+
+Create the initial schema with:
+
+```bash
+mysql -h DB_HOST -u DB_USER -p DB_NAME < server/schema.sql
+```
+
+Apply migrations in filename order from `server/migrations/`. Keep migrations committed and do not edit old migration files after they have been applied to production.
+
+## Admin
+
+Admin pages live under `/admin`. Authentication uses:
+
+1. `POST /api/admin/login` with `ADMIN_USER` and `ADMIN_PASSWORD`.
+2. A short-lived bearer token stored in `sessionStorage`.
+3. `ADMIN_SESSION_SECRET` for token signing.
+
+Admin features include booking listing, manual bookings, editing bookings, room blocks, room details, service options, site content, calendar view, and CSV export.
+
+## Shopify Payments
+
+Public bookings create a payment-pending booking and a Shopify draft order. The customer is redirected to Shopify checkout. The paid order webhook confirms the booking and sends the confirmation email.
+
+Required webhook:
+
+```text
+ORDERS_PAID -> https://hotel.keri.ee/api/shopify/webhooks/orders-paid
+```
+
+## Deployment
+
+Build locally:
+
+```bash
+npm run build
+```
+
+Upload `dist/`, `server/`, `package.json`, and `package-lock.json` to the server as needed. On Zone, run the backend with PM2 and proxy the subdomain to the configured Node port.
+
+Restart the API after backend changes:
+
+```bash
+pm2 restart hotel-api
+```
+
+Check production health:
+
+```bash
+curl https://hotel.keri.ee/api/health
+```
+
+## Operational Notes
+
+- Do not commit real `.env` files or secrets.
+- Keep `dist/` out of commits unless intentionally deploying static output from Git.
+- Before deploying code changes, run `npm run lint` and `npm run build`.
+- Back up MariaDB before applying schema changes in production.
