@@ -29,7 +29,26 @@ export function SearchForm({
 }) {
   const [guestInput, setGuestInput] = useState(String(booking.guests))
   const [calendarOpen, setCalendarOpen] = useState(false)
+  const [calendarStartDate, setCalendarStartDate] = useState('')
   const minimumCheckOut = getNextDate(booking.checkIn)
+
+  function openCalendar() {
+    setCalendarStartDate('')
+    setCalendarOpen(true)
+  }
+
+  function selectCalendarDate(date) {
+    if (!calendarStartDate || date <= calendarStartDate) {
+      setCalendarStartDate(date)
+      onBookingChange('checkIn', date)
+      onBookingChange('checkOut', getNextDate(date))
+      return
+    }
+
+    onBookingChange('checkOut', date)
+    setCalendarOpen(false)
+    setCalendarStartDate('')
+  }
 
   useEffect(() => {
     setGuestInput(String(booking.guests))
@@ -61,6 +80,7 @@ export function SearchForm({
               borderRadius="2xl"
               type="date"
               value={booking.checkIn}
+              onFocus={openCalendar}
               onChange={(event) => onBookingChange('checkIn', event.target.value)}
             />
           </Field.Root>
@@ -72,6 +92,7 @@ export function SearchForm({
               min={minimumCheckOut}
               type="date"
               value={booking.checkOut}
+              onFocus={openCalendar}
               onChange={(event) => onBookingChange('checkOut', event.target.value)}
             />
           </Field.Root>
@@ -108,7 +129,7 @@ export function SearchForm({
             borderRadius="2xl"
             color="white"
             minW={{ base: '100%', lg: '132px' }}
-            onClick={() => setCalendarOpen(true)}
+            onClick={openCalendar}
           >
             {copy.calendar?.button ?? 'Kalender'}
           </Button>
@@ -121,6 +142,11 @@ export function SearchForm({
           copy={copy}
           language={language}
           rooms={rooms}
+          selectedRange={{
+            checkIn: calendarStartDate || booking.checkIn,
+            checkOut: booking.checkOut,
+          }}
+          onDateSelect={selectCalendarDate}
           onClose={() => setCalendarOpen(false)}
         />
       )}

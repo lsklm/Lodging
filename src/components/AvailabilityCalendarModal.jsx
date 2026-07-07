@@ -69,6 +69,42 @@ function isDateInRange(date, range) {
   return date >= range.startDate && date < range.endDate
 }
 
+function getDateSelectionState(date, selectedRange) {
+  if (!selectedRange?.checkIn || !selectedRange?.checkOut) {
+    return 'none'
+  }
+
+  if (date === selectedRange.checkIn) {
+    return 'start'
+  }
+
+  if (date === selectedRange.checkOut) {
+    return 'end'
+  }
+
+  return date > selectedRange.checkIn && date < selectedRange.checkOut ? 'inside' : 'none'
+}
+
+function getDayBackground({ occupiedRooms, selectionState }) {
+  if (selectionState === 'start' || selectionState === 'end') {
+    return '#0f766e'
+  }
+
+  if (selectionState === 'inside') {
+    return '#d9f0ee'
+  }
+
+  return occupiedRooms.length > 0 ? '#fff7ed' : '#f8fcfc'
+}
+
+function getDayColor({ day, selectionState }) {
+  if (selectionState === 'start' || selectionState === 'end') {
+    return 'white'
+  }
+
+  return day.inMonth ? '#102a33' : '#9db0b7'
+}
+
 function getRangeLabel(range, room, language) {
   if (range.type === 'block') {
     return language === 'en'
@@ -88,12 +124,15 @@ export function AvailabilityCalendarModal({
   copy,
   language,
   onClose,
+  onDateSelect,
   rooms,
+  selectedRange,
 }) {
   const [monthStart, setMonthStart] = useState(getMonthStart(booking.checkIn))
   const [ranges, setRanges] = useState([])
   const [calendarRooms, setCalendarRooms] = useState([])
   const [selectedDay, setSelectedDay] = useState(null)
+  const [hoverDate, setHoverDate] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const visibleMonthCount = useBreakpointValue({ base: 1, md: 3 }) ?? 1
@@ -112,6 +151,22 @@ export function AvailabilityCalendarModal({
       },
     ]))
   ), [effectiveRooms])
+  const previewRange = useMemo(() => {
+    if (
+      adminMode
+      || !onDateSelect
+      || !selectedRange?.checkIn
+      || !hoverDate
+      || hoverDate <= selectedRange.checkIn
+    ) {
+      return selectedRange
+    }
+
+    return {
+      checkIn: selectedRange.checkIn,
+      checkOut: hoverDate,
+    }
+  }, [adminMode, hoverDate, onDateSelect, selectedRange])
 
   function openNewBooking(date) {
     window.location.href = `/admin/new-booking?checkIn=${date}&checkOut=${addDays(date, 1)}`
@@ -261,9 +316,12 @@ export function AvailabilityCalendarModal({
                 adminMode={adminMode}
                 language={language}
                 monthStart={month}
+                onDateSelect={onDateSelect}
                 ranges={ranges}
                 roomsById={roomsById}
+                selectedRange={previewRange}
                 onAdminDayClick={handleAdminDayClick}
+                onDateHover={setHoverDate}
               />
             ))}
           </Grid>
@@ -376,8 +434,11 @@ function MonthCalendar({
   language,
   monthStart,
   onAdminDayClick,
+  onDateSelect,
+  onDateHover,
   ranges,
   roomsById,
+  selectedRange,
 }) {
   const days = getCalendarDays(monthStart)
 
@@ -393,7 +454,9 @@ function MonthCalendar({
           </Text>
         ))}
         {days.map((day) => {
-          const occupiedRanges = ranges.filter((range) => isDateInRange(day.date, range))
+          const occupiedRanges = day.inMonth
+            ? ranges.filter((range) => isDateInRange(day.date, range))
+            : []
           const occupiedRooms = occupiedRanges
             .map((range) => {
               const room = roomsById[range.roomId]
@@ -401,15 +464,18 @@ function MonthCalendar({
               return room ? { ...room, range } : null
             })
             .filter(Boolean)
-          const isActionable = adminMode && day.inMonth
+          const selectionState = day.inMonth
+            ? getDateSelectionState(day.date, selectedRange)
+            : 'none'
+          const isActionable = day.inMonth && (adminMode || onDateSelect)
 
           return (
             <Box
-              bg={occupiedRooms.length > 0 ? '#fff7ed' : '#f8fcfc'}
+              bg={getDayBackground({ occupiedRooms, selectionState })}
               border="1px solid"
               borderColor={day.inMonth ? '#dbeeee' : '#edf5f5'}
               borderRadius="lg"
-              color={day.inMonth ? '#102a33' : '#9db0b7'}
+              color={getDayColor({ day, selectionState })}
               key={day.date}
               minH="46px"
               opacity={isLoading ? 0.55 : 1}
@@ -417,29 +483,51 @@ function MonthCalendar({
               role={isActionable ? 'button' : undefined}
               tabIndex={isActionable ? 0 : undefined}
               title={
-                adminMode && occupiedRanges.length === 0
+                !day.inMonth
+                  ? undefined
+                  : adminMode && occupiedRanges.length === 0
                   ? 'Lisa broneering'
                   : occupiedRooms.length
                     ? occupiedRooms.map((room) => getRoomName(room, language)).join(', ')
                     : 'Vaba'
               }
               cursor={isActionable ? 'pointer' : 'default'}
-              onClick={isActionable ? () => onAdminDayClick(day, occupiedRanges) : undefined}
+              onMouseEnter={onDateSelect && !adminMode && day.inMonth
+                ? () => onDateHover(day.date)
+                : undefined}
+              onMouseLeave={onDateSelect && !adminMode ? () => onDateHover('') : undefined}
+              onClick={isActionable ? () => {
+                if (adminMode) {
+                  onAdminDayClick(day, occupiedRanges)
+                  return
+                }
+
+                onDateSelect(day.date)
+              } : undefined}
               onKeyDown={(event) => {
                 if (!isActionable || (event.key !== 'Enter' && event.key !== ' ')) {
                   return
                 }
 
                 event.preventDefault()
-                onAdminDayClick(day, occupiedRanges)
+                if (adminMode) {
+                  onAdminDayClick(day, occupiedRanges)
+                  return
+                }
+
+                onDateSelect(day.date)
               }}
             >
-              <Text fontSize="sm" fontWeight="700">{Number(day.date.slice(8, 10))}</Text>
-              <Stack direction="row" gap="2px" mt={1}>
-                {occupiedRooms.map((room) => (
-                  <Box bg={room.color} borderRadius="full" h="5px" key={`${room.id}-${room.range.type}-${room.range.bookingId ?? room.range.blockId}`} flex="1" />
-                ))}
-              </Stack>
+              {day.inMonth && (
+                <>
+                  <Text fontSize="sm" fontWeight="700">{Number(day.date.slice(8, 10))}</Text>
+                  <Stack direction="row" gap="2px" mt={1}>
+                    {occupiedRooms.map((room) => (
+                      <Box bg={room.color} borderRadius="full" h="5px" key={`${room.id}-${room.range.type}-${room.range.bookingId ?? room.range.blockId}`} flex="1" />
+                    ))}
+                  </Stack>
+                </>
+              )}
             </Box>
           )
         })}
