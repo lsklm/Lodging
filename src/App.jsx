@@ -727,6 +727,11 @@ function BookingApp() {
         throw new Error(result.error || result.errors?.join(' ') || copy.summary.checkoutError)
       }
 
+      if (result.paymentUrl) {
+        window.location.href = result.paymentUrl
+        return
+      }
+
       setSubmitSuccess(true)
     } catch (error) {
       setSubmitError(error.message || copy.summary.checkoutError)

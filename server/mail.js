@@ -96,3 +96,66 @@ export async function sendBookingNotification({ bookingId, estimate, payload }) 
 
   return true
 }
+
+export async function sendBookingConfirmation({ booking }) {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
+    return false
+  }
+
+  const recipients = [
+    booking.customerEmail,
+    process.env.ADMIN_EMAIL,
+  ].filter(Boolean)
+
+  if (recipients.length === 0) {
+    return false
+  }
+
+  const roomLines = booking.rooms.map((room) => (
+    `  ${room.nameEt}: ${room.guests} ${getPlural(room.guests, 'inimene', 'inimest')} (${room.nightlyPrice} EUR / öö)`
+  ))
+  const saunaLines = booking.saunaId === 'none' || booking.saunaEvenings < 1
+    ? ['Saun: ilma saunata']
+    : [
+        `Saun: ${booking.saunaNameEt}`,
+        `  ${booking.saunaEvenings} ${getPlural(booking.saunaEvenings, 'õhtu', 'õhtut')}`,
+        `  ${booking.saunaHours} ${getPlural(booking.saunaHours, 'tund', 'tundi')}`,
+      ]
+  const transportLine = booking.transportId === 'none'
+    ? 'Transport: ilma paaditranspordita'
+    : `Transport: ${booking.transportNameEt}`
+  const subject = `Broneering kinnitatud #${booking.id}`
+  const text = [
+    `Broneering #${booking.id} on kinnitatud ja makstud.`,
+    '',
+    `Kuupäevad: ${formatDisplayDate(booking.checkIn)} - ${formatDisplayDate(booking.checkOut)}`,
+    `Külalisi: ${booking.guests}`,
+    '',
+    'Toad:',
+    ...roomLines,
+    '',
+    ...saunaLines,
+    transportLine,
+    '',
+    `Tubade hind: ${booking.roomTotal} EUR`,
+    `Sauna: ${booking.saunaTotal} EUR`,
+    `Transport: ${booking.transportTotal} EUR`,
+    `Kokku makstud: ${booking.totalPrice} ${booking.currency}`,
+    '',
+    `Nimi: ${booking.customerName ?? ''}`,
+    `E-post: ${booking.customerEmail ?? ''}`,
+    `Telefon: ${booking.customerPhone ?? ''}`,
+    '',
+    `Sõnum: ${booking.customerMessage ?? ''}`,
+  ].join('\n')
+
+  await getTransporter().sendMail({
+    from: process.env.MAIL_FROM || process.env.SMTP_USER,
+    to: recipients,
+    replyTo: process.env.ADMIN_EMAIL || process.env.SMTP_USER,
+    subject,
+    text,
+  })
+
+  return true
+}

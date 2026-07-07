@@ -18,6 +18,7 @@ import {
 } from '../utils/adminFormatting'
 import { AdminAlert } from './AdminAlert'
 import { AdminCard } from './AdminCard'
+import { AdminField, AdminInput, AdminSelect } from './AdminFields'
 import { EditIcon, EyeIcon, TrashIcon } from './AdminIcons'
 import { AdminLoginCard } from './AdminLoginCard'
 import { AdminPageShell } from './AdminPageShell'
@@ -26,6 +27,61 @@ import { AvailabilityCalendarModal } from './AvailabilityCalendarModal'
 
 const copy = translations.et
 const blockingBookingStatuses = ['pending', 'payment_pending', 'paid', 'confirmed']
+const emptyFilters = {
+  dateFrom: '',
+  dateTo: '',
+  roomId: '',
+  search: '',
+  status: '',
+}
+const statusOptions = [
+  { label: 'Kõik olekud', value: '' },
+  { label: 'Kinnitatud', value: 'confirmed' },
+  { label: 'Ootel', value: 'pending' },
+  { label: 'Makse ootel', value: 'payment_pending' },
+  { label: 'Makstud', value: 'paid' },
+  { label: 'Tühistatud', value: 'cancelled' },
+  { label: 'Aegunud', value: 'expired' },
+]
+
+function getInitialFilters() {
+  const searchParams = new URLSearchParams(window.location.search)
+
+  return {
+    dateFrom: searchParams.get('dateFrom') ?? '',
+    dateTo: searchParams.get('dateTo') ?? '',
+    roomId: searchParams.get('roomId') ?? '',
+    search: searchParams.get('search') ?? '',
+    status: searchParams.get('status') ?? '',
+  }
+}
+
+function getBookingsPath(filters) {
+  const searchParams = new URLSearchParams()
+
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value) {
+      searchParams.set(key, value)
+    }
+  })
+
+  const query = searchParams.toString()
+
+  return `/api/admin/bookings${query ? `?${query}` : ''}`
+}
+
+function updateBookingsUrl(filters) {
+  const searchParams = new URLSearchParams()
+
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value) {
+      searchParams.set(key, value)
+    }
+  })
+
+  const query = searchParams.toString()
+  window.history.replaceState(null, '', `/admin${query ? `?${query}` : ''}`)
+}
 
 function getAdminRoomName(roomId) {
   return copy.rooms.items[roomId]?.name ?? roomId
@@ -94,6 +150,8 @@ function formatInputDate(date) {
 }
 
 export function AdminBookings({ apiBaseUrl }) {
+  const [filters, setFilters] = useState(getInitialFilters)
+  const [bookingsPath, setBookingsPath] = useState(() => getBookingsPath(getInitialFilters()))
   const [bookings, setBookings] = useState([])
   const [rooms, setRooms] = useState([])
   const [calendarOpen, setCalendarOpen] = useState(false)
@@ -114,12 +172,31 @@ export function AdminBookings({ apiBaseUrl }) {
     setExpandedBookingIds([])
   }, [])
 
+  function updateFilter(key, value) {
+    setFilters((current) => ({
+      ...current,
+      [key]: value,
+    }))
+  }
+
+  function applyFilters(event) {
+    event.preventDefault()
+    updateBookingsUrl(filters)
+    setBookingsPath(getBookingsPath(filters))
+  }
+
+  function clearFilters() {
+    setFilters(emptyFilters)
+    updateBookingsUrl(emptyFilters)
+    setBookingsPath(getBookingsPath(emptyFilters))
+  }
+
   const admin = useAdminResource({
     apiBaseUrl,
     loadErrorMessage: 'Broneeringuid ei õnnestunud laadida.',
     onLoad: handleBookingsLoaded,
     onLogout: clearBookings,
-    path: '/api/admin/bookings',
+    path: bookingsPath,
   })
   const { saveAdminData } = useAdminSave({
     admin,
@@ -210,6 +287,59 @@ export function AdminBookings({ apiBaseUrl }) {
             Saadavuse kalender
           </Button>
         </Grid>
+
+        <AdminCard>
+          <AdminCard.Body>
+            <Stack as="form" gap={4} onSubmit={applyFilters}>
+              <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1.4fr repeat(4, 1fr)' }}>
+                <AdminField label="Otsi">
+                  <AdminInput
+                    placeholder="Klient, e-post, telefon või #"
+                    value={filters.search}
+                    onChange={(event) => updateFilter('search', event.target.value)}
+                  />
+                </AdminField>
+                <AdminField label="Olek">
+                  <AdminSelect value={filters.status} onChange={(event) => updateFilter('status', event.target.value)}>
+                    {statusOptions.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </AdminSelect>
+                </AdminField>
+                <AdminField label="Tuba">
+                  <AdminSelect value={filters.roomId} onChange={(event) => updateFilter('roomId', event.target.value)}>
+                    <option value="">Kõik toad</option>
+                    {rooms.map((room) => (
+                      <option key={room.id} value={room.id}>{room.nameEt}</option>
+                    ))}
+                  </AdminSelect>
+                </AdminField>
+                <AdminField label="Alates">
+                  <AdminInput
+                    type="date"
+                    value={filters.dateFrom}
+                    onChange={(event) => updateFilter('dateFrom', event.target.value)}
+                  />
+                </AdminField>
+                <AdminField label="Kuni">
+                  <AdminInput
+                    type="date"
+                    value={filters.dateTo}
+                    onChange={(event) => updateFilter('dateTo', event.target.value)}
+                  />
+                </AdminField>
+              </Grid>
+              <Stack direction={{ base: 'column', sm: 'row' }} gap={3}>
+                <Button bg="#0f766e" borderRadius="2xl" color="white" type="submit">
+                  Filtreeri
+                </Button>
+                <Button borderRadius="2xl" variant="outline" onClick={clearFilters}>
+                  Tühjenda filtrid
+                </Button>
+              </Stack>
+            </Stack>
+          </AdminCard.Body>
+        </AdminCard>
 
         <AdminCard overflow="hidden">
                 {bookings.length === 0 && (

@@ -2,8 +2,8 @@
 
 ## Booking Flow
 
-- [ ] Integrate online payment, likely through Shopify checkout/payment.
-- [ ] Send customer confirmation email after booking request or payment.
+- [x] Integrate online payment through Shopify checkout/payment.
+- [x] Send customer confirmation email after booking request or payment.
 - [ ] Show clear payment states in the frontend: pending, paid, failed.
 - [x] Add hold/expiry logic to prevent double-booking during payment.
 
@@ -13,7 +13,7 @@
 - [x] Change booking status from admin.
 - [x] Block room dates manually without creating a booking.
 - [x] Add or edit bookings directly from the calendar.
-- [ ] Search and filter bookings by date, client, room, and status.
+- [x] Search and filter bookings by date, client, room, and status.
 - [ ] Export bookings as CSV.
 
 ## Pricing & Availability
