@@ -1,7 +1,7 @@
 import { Button, Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
+import { ui } from '../styles/ui'
 import { AvailabilityCalendarModal } from './AvailabilityCalendarModal'
-import { numberInputWidth } from './formSizing'
 import { MobileNumberStepper } from './MobileNumberStepper'
 
 function getNextDate(dateValue) {
@@ -59,8 +59,8 @@ export function SearchForm({
       aria-label={copy.form.searchLabel}
       as="section"
       bg="white"
-      borderColor="#dbeeee"
-      borderRadius="2xl"
+      borderColor={ui.colors.border}
+      borderRadius={ui.radii.card}
       boxShadow="0 16px 36px rgba(18, 74, 86, 0.08)"
       mt={{ base: 5, md: -8 }}
       position="relative"
@@ -76,8 +76,8 @@ export function SearchForm({
           <Field.Root>
             <Field.Label>{copy.form.checkIn}</Field.Label>
             <Input
-              bg="#f8fcfc"
-              borderRadius="2xl"
+              bg={ui.colors.inputBg}
+              borderRadius={ui.radii.control}
               type="date"
               value={booking.checkIn}
               onFocus={openCalendar}
@@ -87,8 +87,8 @@ export function SearchForm({
           <Field.Root>
             <Field.Label>{copy.form.checkOut}</Field.Label>
             <Input
-              bg="#f8fcfc"
-              borderRadius="2xl"
+              bg={ui.colors.inputBg}
+              borderRadius={ui.radii.control}
               min={minimumCheckOut}
               type="date"
               value={booking.checkOut}
@@ -100,13 +100,13 @@ export function SearchForm({
             <Field.Label>{copy.form.guests}</Field.Label>
             <Flex align="center" gap={2}>
               <Input
-                bg="#f8fcfc"
-                borderRadius="2xl"
+                bg={ui.colors.inputBg}
+                borderRadius={ui.radii.control}
                 max={maxGuests}
                 min="1"
                 type="number"
                 value={guestInput}
-                w={numberInputWidth}
+                w={ui.sizes.numberInput}
                 onBlur={() => setGuestInput(String(booking.guests))}
                 onChange={(event) => {
                   const nextValue = event.target.value
@@ -125,8 +125,8 @@ export function SearchForm({
             </Flex>
           </Field.Root>
           <Button
-            bg="#0f766e"
-            borderRadius="2xl"
+            bg={ui.colors.primary}
+            borderRadius={ui.radii.control}
             color="white"
             minW={{ base: '100%', lg: '132px' }}
             onClick={openCalendar}

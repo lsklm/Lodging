@@ -11,9 +11,9 @@ import {
   Text,
 } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
+import { ui } from '../styles/ui'
 import { getRoomNightPrice, isRoomAvailable } from '../utils/booking'
 import { Eyebrow } from './Eyebrow'
-import { numberInputWidth } from './formSizing'
 import { MobileNumberStepper } from './MobileNumberStepper'
 
 export function RoomSelector({
@@ -66,7 +66,7 @@ export function RoomSelector({
     <>
       <Stack gap={1} mb={4} id="rooms">
         <Eyebrow>{copy.rooms.eyebrow}</Eyebrow>
-        <Heading as="h2" color="#0b3d4a" fontSize="3xl">
+        <Heading as="h2" color={ui.colors.primaryText} fontSize="3xl">
           {copy.rooms.title}
         </Heading>
       </Stack>
@@ -91,9 +91,9 @@ export function RoomSelector({
           return (
             <Card.Root
               as="article"
-              bg={selectedAndAvailable ? '#e8f6f6' : 'white'}
-              borderColor={selectedAndAvailable ? '#0f766e' : '#dbeeee'}
-              borderRadius="2xl"
+              bg={selectedAndAvailable ? ui.colors.selectedBg : 'white'}
+              borderColor={selectedAndAvailable ? ui.colors.primary : ui.colors.border}
+              borderRadius={ui.radii.card}
               boxShadow={selectedAndAvailable ? '0 12px 30px rgba(18, 74, 86, 0.1)' : 'none'}
               cursor={canAddRoom ? 'pointer' : 'not-allowed'}
               key={room.id}
@@ -134,11 +134,11 @@ export function RoomSelector({
                     >
                       <Stack flex="1" gap={2} p={5} w="100%">
                         <Flex align="center" gap="15px" wrap="wrap">
-                          <Heading as="h3" color="#102a33" fontSize="xl">
+                          <Heading as="h3" color={ui.colors.text} fontSize="xl">
                             {roomName}
                           </Heading>
                           <Badge
-                            bg={selectedAndAvailable ? '#0f766e' : undefined}
+                            bg={selectedAndAvailable ? ui.colors.primary : undefined}
                             color={selectedAndAvailable ? 'white' : undefined}
                             colorPalette={available ? 'teal' : 'red'}
                             opacity={1}
@@ -151,7 +151,7 @@ export function RoomSelector({
                                 : copy.rooms.available}
                           </Badge>
                         </Flex>
-                        <Text color="#5d737b" opacity={available ? 1 : 0.58}>
+                        <Text color={ui.colors.mutedText} opacity={available ? 1 : 0.58}>
                           {roomDescription}
                         </Text>
                       </Stack>
@@ -179,7 +179,7 @@ export function RoomSelector({
                     </Flex>
                     {selectedAndAvailable && (
                       <>
-                        <Separator borderColor="#dbeeee" />
+                        <Separator borderColor={ui.colors.border} />
                         <Box px={5} py={4}>
                           <Field.Root
                             alignItems="center"
@@ -192,13 +192,13 @@ export function RoomSelector({
                             <Field.Label textAlign="left">{copy.rooms.guestsInRoom}</Field.Label>
                             <Flex align="center" gap={2}>
                               <Input
-                                bg="#f8fcfc"
-                                borderRadius="2xl"
+                                bg={ui.colors.inputBg}
+                                borderRadius={ui.radii.control}
                                 max={Math.min(room.sleeps, booking.guests)}
                                 min="1"
                                 type="number"
                                 value={roomGuestInput}
-                                w={numberInputWidth}
+                                w={ui.sizes.numberInput}
                                 onBlur={() => {
                                   setRoomGuestInputs((current) => ({
                                     ...current,

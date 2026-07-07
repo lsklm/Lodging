@@ -1,4 +1,5 @@
 import { Button, Flex, HStack, Link } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 
 const languageOptions = ['et', 'en']
 
@@ -12,22 +13,22 @@ export function Header({ copy, language, onLanguageChange }) {
       gap={4}
       py={4}
     >
-      <Link href="/" color="#0b3d4a" fontSize="lg" fontWeight="700">
+      <Link href="/" color={ui.colors.primaryText} fontSize="lg" fontWeight="700">
         {copy.guesthouseName}
       </Link>
       <HStack gap={{ base: 5, md: 8 }} wrap="wrap">
-        <Link href="#rooms" color="#4a6570" fontSize="md" fontWeight="500">
+        <Link href="#rooms" color={ui.colors.navText} fontSize="md" fontWeight="500">
           {copy.nav.rooms}
         </Link>
-        <Link href="#summary" color="#4a6570" fontSize="md" fontWeight="500">
+        <Link href="#summary" color={ui.colors.navText} fontSize="md" fontWeight="500">
           {copy.nav.booking}
         </Link>
-        <Link href="#contact" color="#4a6570" fontSize="md" fontWeight="500">
+        <Link href="#contact" color={ui.colors.navText} fontSize="md" fontWeight="500">
           {copy.nav.contact}
         </Link>
         <Link
           aria-label="Admin"
-          color="#4a6570"
+          color={ui.colors.navText}
           display="inline-flex"
           fontSize="3xl"
           h="32px"
@@ -41,17 +42,17 @@ export function Header({ copy, language, onLanguageChange }) {
         <HStack
           aria-label={copy.languageLabel}
           bg="#f1fafa"
-          border="1px solid #dbeeee"
-          borderRadius="full"
+          border={`1px solid ${ui.colors.border}`}
+          borderRadius={ui.radii.pill}
           gap={1}
           p={1}
         >
           {languageOptions.map((option) => (
             <Button
               aria-pressed={language === option}
-              bg={language === option ? '#0f766e' : 'transparent'}
-              borderRadius="full"
-              color={language === option ? 'white' : '#4a6570'}
+              bg={language === option ? ui.colors.primary : 'transparent'}
+              borderRadius={ui.radii.pill}
+              color={language === option ? 'white' : ui.colors.navText}
               h="28px"
               key={option}
               minW="38px"

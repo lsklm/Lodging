@@ -1,30 +1,28 @@
-import { Button, Flex, Grid, Heading, Stack, Text } from '@chakra-ui/react'
+import { Stack } from '@chakra-ui/react'
 import { useCallback, useEffect, useState } from 'react'
 import { useAdminResource } from '../hooks/useAdminResource'
 import { useAdminSave } from '../hooks/useAdminSave'
-import { getNights } from '../utils/booking'
+import {
+  addDays,
+  getNights,
+  getRoomGuestCountsForTotal,
+  getSelectedRoomCapacity,
+  getTotalGuests,
+  getTodayDate,
+  isIsoDate,
+} from '../utils/booking'
 import { AvailabilityCalendarModal } from './AvailabilityCalendarModal'
 import { AdminAlert } from './AdminAlert'
-import { AdminCard } from './AdminCard'
-import { AdminField, AdminInput, AdminSelect, AdminTextarea } from './AdminFields'
+import { AdminBookingBasicsSection } from './AdminBookingBasicsSection'
+import { AdminBookingContactSection } from './AdminBookingContactSection'
+import { AdminBookingRoomsSection } from './AdminBookingRoomsSection'
+import { AdminBookingServicesSection } from './AdminBookingServicesSection'
+import { AdminBookingSubmitBar } from './AdminBookingSubmitBar'
 import { AdminLoginCard } from './AdminLoginCard'
 import { AdminPageShell } from './AdminPageShell'
-import { AdminSwitch } from './AdminSwitch'
-import { MobileNumberStepper } from './MobileNumberStepper'
-
-function addDays(dateValue, days) {
-  const date = new Date(`${dateValue}T00:00:00Z`)
-  date.setUTCDate(date.getUTCDate() + days)
-
-  return date.toISOString().slice(0, 10)
-}
-
-function getToday() {
-  return new Date().toISOString().slice(0, 10)
-}
 
 function getInitialForm() {
-  const checkIn = getToday()
+  const checkIn = getTodayDate()
 
   return {
     checkIn,
@@ -59,10 +57,6 @@ function getInitialFormWithRoom(rooms) {
     },
     roomIds: [rooms[0].id],
   }
-}
-
-function isIsoDate(value) {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 }
 
 function getInitialFormFromSearch() {
@@ -104,55 +98,6 @@ function getFormFromBooking(booking) {
     status: booking.status ?? 'confirmed',
     transportId: booking.transportId ?? 'none',
   }
-}
-
-function getTotalGuests(roomGuestCounts) {
-  return Object.values(roomGuestCounts).reduce((total, guests) => total + Number(guests || 0), 0)
-}
-
-function getSelectedRooms(rooms, roomIds) {
-  return roomIds
-    .map((roomId) => rooms.find((room) => room.id === roomId))
-    .filter(Boolean)
-}
-
-function getSelectedRoomCapacity(rooms, roomIds) {
-  return getSelectedRooms(rooms, roomIds).reduce((total, room) => total + room.sleeps, 0)
-}
-
-function getRoomGuestCountsForTotal({ currentCounts, roomIds, rooms, totalGuests }) {
-  const selectedRooms = getSelectedRooms(rooms, roomIds)
-
-  if (selectedRooms.length === 0) {
-    return {}
-  }
-
-  const minGuests = selectedRooms.length
-  const maxGuests = getSelectedRoomCapacity(rooms, roomIds)
-  const targetGuests = Math.min(Math.max(Number(totalGuests || minGuests), minGuests), maxGuests)
-  const counts = {}
-
-  selectedRooms.forEach((room) => {
-    counts[room.id] = Math.min(Math.max(Number(currentCounts[room.id] ?? 1), 1), room.sleeps)
-  })
-
-  function getCurrentTotal() {
-    return Object.values(counts).reduce((total, guests) => total + guests, 0)
-  }
-
-  selectedRooms.slice().reverse().forEach((room) => {
-    while (getCurrentTotal() > targetGuests && counts[room.id] > 1) {
-      counts[room.id] -= 1
-    }
-  })
-
-  selectedRooms.forEach((room) => {
-    while (getCurrentTotal() < targetGuests && counts[room.id] < room.sleeps) {
-      counts[room.id] += 1
-    }
-  })
-
-  return counts
 }
 
 export function AdminManualBooking({ apiBaseUrl, bookingId }) {
@@ -447,247 +392,40 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
         <AdminAlert tone="success">{savedMessage}</AdminAlert>
         <AdminAlert tone="success">{isLoadingBooking ? 'Laadin broneeringut...' : ''}</AdminAlert>
 
-        <Button
-          alignSelf="flex-end"
-          bg="#d9f0ee"
-          border="1px solid #8fcfca"
-          borderRadius="2xl"
-          color="#0b3d4a"
-          onClick={() => setCalendarOpen(true)}
-        >
-          Saadavuse kalender
-        </Button>
+        <AdminBookingBasicsSection
+          form={form}
+          selectedRoomCapacity={selectedRoomCapacity}
+          totalGuests={totalGuests}
+          onCalendarOpen={() => setCalendarOpen(true)}
+          onFormChange={updateForm}
+          onTotalGuestsChange={updateTotalGuests}
+        />
 
-        <AdminCard>
-          <AdminCard.Body>
-            <Stack gap={5}>
-              <Heading as="h2" color="#0b3d4a" fontSize="xl">
-                Põhiandmed
-              </Heading>
-              <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(4, 1fr)' }}>
-                <AdminField label="Saabumine" required>
-                  <AdminInput
-                    type="date"
-                    value={form.checkIn}
-                    onChange={(event) => updateForm('checkIn', event.target.value)}
-                  />
-                </AdminField>
-                <AdminField label="Lahkumine" required>
-                  <AdminInput
-                    min={addDays(form.checkIn, 1)}
-                    type="date"
-                    value={form.checkOut}
-                    onChange={(event) => updateForm('checkOut', event.target.value)}
-                  />
-                </AdminField>
-                <AdminField label="Külalisi kokku">
-                  <Flex align="center" gap={2}>
-                    <AdminInput
-                      max={selectedRoomCapacity || 1}
-                      min={Math.max(form.roomIds.length, 1)}
-                      type="number"
-                      value={totalGuests}
-                      onChange={(event) => updateTotalGuests(event.target.value)}
-                    />
-                    <MobileNumberStepper
-                      max={selectedRoomCapacity || 1}
-                      min={Math.max(form.roomIds.length, 1)}
-                      value={totalGuests}
-                      onChange={updateTotalGuests}
-                    />
-                  </Flex>
-                </AdminField>
-                <AdminField label="Olek">
-                  <AdminSelect value={form.status} onChange={(event) => updateForm('status', event.target.value)}>
-                    <option value="confirmed">Kinnitatud</option>
-                    <option value="pending">Ootel</option>
-                    <option value="payment_pending">Makse ootel</option>
-                    <option value="paid">Makstud</option>
-                    <option value="cancelled">Tühistatud</option>
-                    <option value="expired">Aegunud</option>
-                  </AdminSelect>
-                </AdminField>
-              </Grid>
-            </Stack>
-          </AdminCard.Body>
-        </AdminCard>
+        <AdminBookingRoomsSection
+          form={form}
+          rooms={rooms}
+          onRoomGuestsChange={updateRoomGuests}
+          onRoomToggle={toggleRoom}
+        />
 
-        <AdminCard>
-          <AdminCard.Body>
-            <Stack gap={4}>
-              <Heading as="h2" color="#0b3d4a" fontSize="xl">
-                Toad
-              </Heading>
-              <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}>
-                {rooms.map((room) => {
-                  const selected = form.roomIds.includes(room.id)
+        <AdminBookingServicesSection
+          form={form}
+          maxSaunaEvenings={maxSaunaEvenings}
+          saunaOptions={saunaOptions}
+          transportOptions={transportOptions}
+          onFormChange={updateForm}
+        />
 
-                  return (
-                    <AdminCard
-                      bg={selected ? '#e8f6f6' : 'white'}
-                      borderColor={selected ? '#0f766e' : '#dbeeee'}
-                      key={room.id}
-                    >
-                      <AdminCard.Body>
-                        <Stack gap={3}>
-                          <Grid alignItems="center" gap={3} gridTemplateColumns="1fr auto">
-                            <Text color="#0b3d4a" fontWeight="900">{room.nameEt}</Text>
-                            <AdminSwitch
-                              active={selected}
-                              activeLabel="Valitud"
-                              ariaLabel="Muuda toa valikut"
-                              inactiveLabel="Vali"
-                              onChange={() => toggleRoom(room)}
-                            />
-                          </Grid>
-                          {selected && (
-                            <AdminField label="Külalisi selles toas" maxW="180px">
-                              <Flex align="center" gap={2}>
-                                <AdminInput
-                                  max={room.sleeps}
-                                  min="1"
-                                  type="number"
-                                  value={form.roomGuestCounts[room.id] ?? 1}
-                                  onChange={(event) => updateRoomGuests(room, event.target.value)}
-                                />
-                                <MobileNumberStepper
-                                  max={room.sleeps}
-                                  value={form.roomGuestCounts[room.id] ?? 1}
-                                  onChange={(value) => updateRoomGuests(room, value)}
-                                />
-                              </Flex>
-                            </AdminField>
-                          )}
-                        </Stack>
-                      </AdminCard.Body>
-                    </AdminCard>
-                  )
-                })}
-              </Grid>
-            </Stack>
-          </AdminCard.Body>
-        </AdminCard>
+        <AdminBookingContactSection
+          customer={form.customer}
+          onCustomerChange={updateCustomer}
+        />
 
-        <AdminCard>
-          <AdminCard.Body>
-            <Stack gap={5}>
-              <Heading as="h2" color="#0b3d4a" fontSize="xl">
-                Lisateenused
-              </Heading>
-              <Grid gap={4} gridTemplateColumns={{ base: '1fr', lg: '1fr 1fr' }}>
-                <AdminCard>
-                  <AdminCard.Body>
-                    <Stack gap={4}>
-                      <Heading as="h3" color="#0b3d4a" fontSize="lg">
-                        Saun
-                      </Heading>
-                      <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }}>
-                        <AdminField label="Valik">
-                          <AdminSelect value={form.saunaId} onChange={(event) => updateForm('saunaId', event.target.value)}>
-                            {saunaOptions.map((option) => (
-                              <option key={option.id} value={option.id}>{option.nameEt}</option>
-                            ))}
-                          </AdminSelect>
-                        </AdminField>
-                        <AdminField label="Õhtuid">
-                          <Flex align="center" gap={2}>
-                            <AdminInput
-                              disabled={form.saunaId === 'none'}
-                              max={maxSaunaEvenings}
-                              min={form.saunaId === 'none' ? '0' : '1'}
-                              type="number"
-                              value={form.saunaId === 'none' ? 0 : form.saunaEvenings}
-                              onChange={(event) => updateForm('saunaEvenings', Number(event.target.value))}
-                            />
-                            <MobileNumberStepper
-                              disabled={form.saunaId === 'none'}
-                              max={maxSaunaEvenings}
-                              min={form.saunaId === 'none' ? 0 : 1}
-                              value={form.saunaId === 'none' ? 0 : form.saunaEvenings}
-                              onChange={(value) => updateForm('saunaEvenings', value)}
-                            />
-                          </Flex>
-                        </AdminField>
-                        <AdminField label="Tunde">
-                          <Flex align="center" gap={2}>
-                            <AdminInput
-                              disabled={form.saunaId === 'none'}
-                              max="4"
-                              min={form.saunaId === 'none' ? '0' : '1'}
-                              type="number"
-                              value={form.saunaId === 'none' ? 0 : form.saunaHours}
-                              onChange={(event) => updateForm('saunaHours', Number(event.target.value))}
-                            />
-                            <MobileNumberStepper
-                              disabled={form.saunaId === 'none'}
-                              max={4}
-                              min={form.saunaId === 'none' ? 0 : 1}
-                              value={form.saunaId === 'none' ? 0 : form.saunaHours}
-                              onChange={(value) => updateForm('saunaHours', value)}
-                            />
-                          </Flex>
-                        </AdminField>
-                      </Grid>
-                    </Stack>
-                  </AdminCard.Body>
-                </AdminCard>
-
-                <AdminCard>
-                  <AdminCard.Body>
-                    <Stack gap={4}>
-                      <Heading as="h3" color="#0b3d4a" fontSize="lg">
-                        Transport
-                      </Heading>
-                      <AdminField label="Valik">
-                        <AdminSelect value={form.transportId} onChange={(event) => updateForm('transportId', event.target.value)}>
-                          {transportOptions.map((option) => (
-                            <option key={option.id} value={option.id}>{option.nameEt}</option>
-                          ))}
-                        </AdminSelect>
-                      </AdminField>
-                    </Stack>
-                  </AdminCard.Body>
-                </AdminCard>
-              </Grid>
-            </Stack>
-          </AdminCard.Body>
-        </AdminCard>
-
-        <AdminCard>
-          <AdminCard.Body>
-            <Stack gap={5}>
-              <Heading as="h2" color="#0b3d4a" fontSize="xl">
-                Kontakt
-              </Heading>
-              <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }}>
-                <AdminField label="Nimi">
-                  <AdminInput value={form.customer.name} onChange={(event) => updateCustomer('name', event.target.value)} />
-                </AdminField>
-                <AdminField label="E-post">
-                  <AdminInput type="email" value={form.customer.email} onChange={(event) => updateCustomer('email', event.target.value)} />
-                </AdminField>
-                <AdminField label="Telefon">
-                  <AdminInput value={form.customer.phone} onChange={(event) => updateCustomer('phone', event.target.value)} />
-                </AdminField>
-              </Grid>
-              <AdminField label="Märkus">
-                <AdminTextarea rows={3} value={form.customer.message} onChange={(event) => updateCustomer('message', event.target.value)} />
-              </AdminField>
-            </Stack>
-          </AdminCard.Body>
-        </AdminCard>
-
-        <Button
-          alignSelf="flex-start"
-          bg="#0f766e"
-          borderRadius="2xl"
-          color="white"
+        <AdminBookingSubmitBar
           disabled={totalGuests < 1 || form.roomIds.length < 1}
-          loading={isSaving}
-          type="submit"
-        >
-          {isEditing ? 'Salvesta broneering' : 'Lisa broneering'}
-        </Button>
+          isEditing={isEditing}
+          isSaving={isSaving}
+        />
         {calendarOpen && (
           <AvailabilityCalendarModal
             adminMode

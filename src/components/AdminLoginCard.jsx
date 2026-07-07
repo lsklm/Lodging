@@ -1,4 +1,5 @@
 import { Box, Button, Container, Stack } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 import { AdminAlert } from './AdminAlert'
 import { AdminCard } from './AdminCard'
 import { AdminField, AdminInput } from './AdminFields'
@@ -11,7 +12,7 @@ export function AdminLoginCard({
   onSubmit,
 }) {
   return (
-    <Box minH="100vh" bg="#f6fbfb" color="#102a33">
+    <Box minH="100vh" bg={ui.colors.pageBg} color={ui.colors.text}>
       <Container maxW="420px" px={{ base: 4, md: 6 }} py={8}>
         <AdminCard>
           <AdminCard.Body>
@@ -31,8 +32,8 @@ export function AdminLoginCard({
               </AdminField>
               <AdminAlert>{error}</AdminAlert>
               <Button
-                bg="#0f766e"
-                borderRadius="2xl"
+                bg={ui.colors.primary}
+                borderRadius={ui.radii.control}
                 color="white"
                 loading={isLoading}
                 type="submit"

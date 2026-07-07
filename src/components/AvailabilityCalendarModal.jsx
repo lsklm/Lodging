@@ -1,6 +1,6 @@
 import { Box, Button, Grid, Heading, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { useEffect, useMemo, useState } from 'react'
-import { formatDisplayDate } from '../utils/booking'
+import { addDays, formatDisplayDate } from '../utils/booking'
 
 const roomColors = ['#065f46', '#84cc16', '#b45309', '#7c3aed']
 const weekdayLabels = {
@@ -12,13 +12,6 @@ function addMonths(dateValue, months) {
   const date = new Date(`${dateValue}T00:00:00Z`)
   date.setUTCMonth(date.getUTCMonth() + months)
   date.setUTCDate(1)
-
-  return date.toISOString().slice(0, 10)
-}
-
-function addDays(dateValue, days) {
-  const date = new Date(`${dateValue}T00:00:00Z`)
-  date.setUTCDate(date.getUTCDate() + days)
 
   return date.toISOString().slice(0, 10)
 }

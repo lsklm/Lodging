@@ -1,6 +1,7 @@
 import { Text } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 
-export function Eyebrow({ children, color = '#0f766e' }) {
+export function Eyebrow({ children, color = ui.colors.primary }) {
   return (
     <Text
       color={color}

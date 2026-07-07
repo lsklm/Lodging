@@ -11,6 +11,7 @@ import {
   Text,
   Textarea,
 } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 import { formatDisplayDate } from '../utils/booking'
 import { Eyebrow } from './Eyebrow'
 import { SummaryLine } from './SummaryLine'
@@ -62,8 +63,8 @@ export function BookingSummary({
       as="form"
       alignSelf="start"
       bg="white"
-      borderColor="#dbeeee"
-      borderRadius="2xl"
+      borderColor={ui.colors.border}
+      borderRadius={ui.radii.card}
       id="summary"
       position={{ base: 'static', lg: 'sticky' }}
       top="18px"
@@ -73,7 +74,7 @@ export function BookingSummary({
         <Stack gap={5}>
           <Stack gap={1}>
             <Eyebrow>{copy.summary.eyebrow}</Eyebrow>
-            <Heading as="h2" color="#0b3d4a" fontSize="3xl" whiteSpace="nowrap">
+            <Heading as="h2" color={ui.colors.primaryText} fontSize="3xl" whiteSpace="nowrap">
               {copy.summary.title}
             </Heading>
           </Stack>
@@ -105,7 +106,7 @@ export function BookingSummary({
             )}
           </Stack>
 
-          <Separator borderColor="#dbeeee" />
+          <Separator borderColor={ui.colors.border} />
 
           <Stack gap={2}>
             {selectedRoomNames.length > 0 && (
@@ -129,17 +130,17 @@ export function BookingSummary({
 
           {contactFieldsVisible && (
             <>
-              <Separator borderColor="#dbeeee" />
+              <Separator borderColor={ui.colors.border} />
 
               <Stack gap={3}>
-                <Heading as="h3" color="#0b3d4a" fontSize="lg">
+                <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
                   {copy.summary.customerTitle}
                 </Heading>
                 <Field.Root required>
                   <Field.Label>{copy.summary.customerName}</Field.Label>
                   <Input
-                    bg="#f8fcfc"
-                    borderRadius="2xl"
+                    bg={ui.colors.inputBg}
+                    borderRadius={ui.radii.control}
                     name="name"
                     value={customer.name}
                     onChange={(event) => onCustomerChange('name', event.target.value)}
@@ -148,8 +149,8 @@ export function BookingSummary({
                 <Field.Root required>
                   <Field.Label>{copy.summary.customerEmail}</Field.Label>
                   <Input
-                    bg="#f8fcfc"
-                    borderRadius="2xl"
+                    bg={ui.colors.inputBg}
+                    borderRadius={ui.radii.control}
                     name="email"
                     type="email"
                     value={customer.email}
@@ -159,8 +160,8 @@ export function BookingSummary({
                 <Field.Root>
                   <Field.Label>{copy.summary.customerPhone}</Field.Label>
                   <Input
-                    bg="#f8fcfc"
-                    borderRadius="2xl"
+                    bg={ui.colors.inputBg}
+                    borderRadius={ui.radii.control}
                     name="phone"
                     type="tel"
                     value={customer.phone}
@@ -170,8 +171,8 @@ export function BookingSummary({
                 <Field.Root>
                   <Field.Label>{copy.summary.customerMessage}</Field.Label>
                   <Textarea
-                    bg="#f8fcfc"
-                    borderRadius="2xl"
+                    bg={ui.colors.inputBg}
+                    borderRadius={ui.radii.control}
                     name="message"
                     rows={3}
                     value={customer.message}
@@ -183,32 +184,32 @@ export function BookingSummary({
           )}
 
           {!roomsAvailable && (
-            <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>
+            <Box bg={ui.colors.dangerBg} borderRadius={ui.radii.card} color={ui.colors.dangerText} p={3}>
               <Text fontSize="sm">{copy.summary.unavailableMessage}</Text>
             </Box>
           )}
 
           {!enoughRoomCapacity && (
-            <Box bg="#fff7ed" borderRadius="2xl" color="#9a3412" p={3}>
+            <Box bg={ui.colors.warningBg} borderRadius={ui.radii.card} color={ui.colors.warningText} p={3}>
               <Text fontSize="sm">{copy.summary.capacityMessage}</Text>
             </Box>
           )}
 
           {submitError && (
-            <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>
+            <Box bg={ui.colors.dangerBg} borderRadius={ui.radii.card} color={ui.colors.dangerText} p={3}>
               <Text fontSize="sm">{submitError}</Text>
             </Box>
           )}
 
           {submitSuccess && (
-            <Box bg="#ecfdf5" borderRadius="2xl" color="#047857" p={3}>
+            <Box bg={ui.colors.successBg} borderRadius={ui.radii.card} color={ui.colors.successText} p={3}>
               <Text fontSize="sm">{copy.summary.checkoutSuccess}</Text>
             </Box>
           )}
 
           <Button
-            bg="#0f766e"
-            borderRadius="2xl"
+            bg={ui.colors.primary}
+            borderRadius={ui.radii.control}
             color="white"
             disabled={!canStartBooking || (contactFieldsVisible && !canCheckout) || isSubmitting}
             type="submit"
@@ -220,7 +221,7 @@ export function BookingSummary({
                 ? copy.summary.checkout
                 : copy.summary.book}
           </Button>
-          <Text color="#5d737b" fontSize="sm">
+          <Text color={ui.colors.mutedText} fontSize="sm">
             {copy.summary.checkoutNote}
           </Text>
         </Stack>

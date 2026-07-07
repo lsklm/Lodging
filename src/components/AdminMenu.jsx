@@ -1,10 +1,11 @@
 import { Button, Link, Stack } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 import { HomeIcon } from './AdminIcons'
 
 function AdminMenuLink({ active, children, href }) {
   return (
     <Link
-      color={active ? '#0f766e' : '#4a6570'}
+      color={active ? ui.colors.primary : ui.colors.navText}
       fontSize="md"
       fontWeight={active ? '800' : '500'}
       href={href}
@@ -19,7 +20,7 @@ export function AdminMenu({ activePage, onLogout }) {
     <Stack align="center" direction="row" gap={{ base: 5, md: 8 }} wrap="wrap">
       <Link
         aria-label="Avalehele"
-        color="#4a6570"
+        color={ui.colors.navText}
         display="inline-flex"
         href="/"
       >
@@ -38,8 +39,8 @@ export function AdminMenu({ activePage, onLogout }) {
         Sisu
       </AdminMenuLink>
       <Button
-        bg="#be123c"
-        borderRadius="xl"
+        bg={ui.colors.danger}
+        borderRadius={ui.radii.smallControl}
         color="white"
         size="sm"
         onClick={onLogout}

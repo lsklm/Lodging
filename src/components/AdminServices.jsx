@@ -2,6 +2,7 @@ import { Button, Grid, Heading, Stack } from '@chakra-ui/react'
 import { useCallback, useState } from 'react'
 import { useAdminResource } from '../hooks/useAdminResource'
 import { useAdminSave } from '../hooks/useAdminSave'
+import { ui } from '../styles/ui'
 import { AdminAlert } from './AdminAlert'
 import { AdminCard } from './AdminCard'
 import { AdminField, AdminInput, AdminTextarea } from './AdminFields'
@@ -153,8 +154,8 @@ export function AdminServices({ apiBaseUrl }) {
 
         <Button
           alignSelf="flex-start"
-          bg="#0f766e"
-          borderRadius="2xl"
+          bg={ui.colors.primary}
+          borderRadius={ui.radii.control}
           color="white"
           loading={isSaving}
           onClick={() => saveServices()}
@@ -181,7 +182,7 @@ function ServiceSection({
       <AdminCard.Body>
         <Stack gap={4}>
           <Grid alignItems="center" gap={3} gridTemplateColumns="1fr auto">
-            <Heading as="h2" color="#0b3d4a" fontSize="xl">
+            <Heading as="h2" color={ui.colors.primaryText} fontSize="xl">
               {title}
             </Heading>
             <AdminSwitch
@@ -196,7 +197,7 @@ function ServiceSection({
               <AdminCard key={option.id}>
                 <AdminCard.Body>
                   <Stack gap={4}>
-                    <Heading as="h3" color="#0b3d4a" fontSize="lg">
+                    <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
                       {option.nameEt || option.id}
                     </Heading>
 

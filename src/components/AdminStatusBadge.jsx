@@ -1,4 +1,5 @@
 import { Badge } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 
 const statusStyles = {
   cancelled: {
@@ -17,7 +18,7 @@ const statusStyles = {
     label: 'Aegunud',
   },
   paid: {
-    bg: '#0f766e',
+    bg: ui.colors.primary,
     color: 'white',
     label: 'Makstud',
   },
@@ -43,7 +44,7 @@ export function AdminStatusBadge({ status }) {
   return (
     <Badge
       bg={statusStyle.bg}
-      borderRadius="full"
+      borderRadius={ui.radii.pill}
       color={statusStyle.color}
       px={2}
       py={0.5}

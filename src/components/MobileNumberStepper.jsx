@@ -1,4 +1,5 @@
 import { Button, HStack } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 
 export function MobileNumberStepper({ disabled = false, max, min = 1, value, onChange }) {
   const currentValue = Math.min(Math.max(value, min), max)
@@ -16,10 +17,10 @@ export function MobileNumberStepper({ disabled = false, max, min = 1, value, onC
     >
       <Button
         aria-label="Decrease"
-        bg="#e8f6f6"
+        bg={ui.colors.selectedBg}
         border="1px solid #b9dddd"
-        borderRadius="2xl"
-        color="#0b3d4a"
+        borderRadius={ui.radii.control}
+        color={ui.colors.primaryText}
         disabled={disabled || currentValue <= min}
         h="44px"
         minW="44px"
@@ -31,8 +32,8 @@ export function MobileNumberStepper({ disabled = false, max, min = 1, value, onC
       </Button>
       <Button
         aria-label="Increase"
-        bg="#0f766e"
-        borderRadius="2xl"
+        bg={ui.colors.primary}
+        borderRadius={ui.radii.control}
         color="white"
         disabled={disabled || currentValue >= max}
         h="44px"

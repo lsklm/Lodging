@@ -1,5 +1,6 @@
 import { Grid, Heading, Image, Stack, Text } from '@chakra-ui/react'
 import guesthouseHero from '../assets/guesthouse-hero-shopify.jpg'
+import { ui } from '../styles/ui'
 import { Eyebrow } from './Eyebrow'
 
 export function Hero({ copy }) {
@@ -12,33 +13,33 @@ export function Hero({ copy }) {
     >
       <Image
         alt={copy.hero.imageAlt}
-        borderTopLeftRadius="2xl"
-        borderTopRightRadius={{ base: '2xl', lg: 0 }}
-        borderBottomLeftRadius={{ base: 0, lg: '2xl' }}
+        borderTopLeftRadius={ui.radii.card}
+        borderTopRightRadius={{ base: ui.radii.card, lg: 0 }}
+        borderBottomLeftRadius={{ base: 0, lg: ui.radii.card }}
         h={{ base: 'auto', lg: '430px' }}
         objectFit={{ base: 'contain', lg: 'cover' }}
         src={guesthouseHero}
         w="100%"
       />
       <Stack
-        bg="#e8f6f6"
-        borderTopRightRadius={{ base: 0, lg: '2xl' }}
-        borderBottomLeftRadius={{ base: '2xl', lg: 0 }}
-        borderBottomRightRadius="2xl"
+        bg={ui.colors.selectedBg}
+        borderTopRightRadius={{ base: 0, lg: ui.radii.card }}
+        borderBottomLeftRadius={{ base: ui.radii.card, lg: 0 }}
+        borderBottomRightRadius={ui.radii.card}
         justify="center"
         p={{ base: 6, md: 12 }}
       >
         <Eyebrow>{copy.hero.eyebrow}</Eyebrow>
         <Heading
           as="h1"
-          color="#0b3d4a"
+          color={ui.colors.primaryText}
           fontSize={{ base: '4xl', md: '5xl', lg: '6xl' }}
           lineHeight="1.02"
           maxW="560px"
         >
           {copy.hero.title}
         </Heading>
-        <Text color="#4a6570" fontSize={{ base: 'md', md: 'lg' }} maxW="520px">
+        <Text color={ui.colors.navText} fontSize={{ base: 'md', md: 'lg' }} maxW="520px">
           {copy.hero.description}
         </Text>
       </Stack>

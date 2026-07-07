@@ -1,8 +1,9 @@
 import { Box, Field, Input, Textarea } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 
 const inputStyles = {
-  bg: '#f8fcfc',
-  borderRadius: '2xl',
+  bg: ui.colors.inputBg,
+  borderRadius: ui.radii.control,
 }
 
 export function AdminInput(props) {
@@ -17,9 +18,9 @@ export function AdminSelect(props) {
   return (
     <Box
       as="select"
-      bg="#f8fcfc"
-      border="1px solid #dbeeee"
-      borderRadius="2xl"
+      bg={ui.colors.inputBg}
+      border={`1px solid ${ui.colors.border}`}
+      borderRadius={ui.radii.control}
       h="40px"
       px={3}
       w="100%"

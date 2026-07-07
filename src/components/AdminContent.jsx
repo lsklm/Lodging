@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { translations } from '../data/lodging'
 import { useAdminResource } from '../hooks/useAdminResource'
 import { useAdminSave } from '../hooks/useAdminSave'
+import { ui } from '../styles/ui'
 import { AdminAlert } from './AdminAlert'
 import { AdminCard } from './AdminCard'
 import { AdminField, AdminInput, AdminTextarea } from './AdminFields'
@@ -152,12 +153,12 @@ export function AdminContent({ apiBaseUrl }) {
             <AdminCard key={language}>
               <AdminCard.Body>
                 <Stack gap={6}>
-                  <Heading as="h2" color="#0b3d4a" fontSize="xl">
+                  <Heading as="h2" color={ui.colors.primaryText} fontSize="xl">
                     {languageLabels[language]}
                   </Heading>
 
                   <Stack gap={3}>
-                    <Heading as="h3" color="#0b3d4a" fontSize="lg">
+                    <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
                       Bänner
                     </Heading>
                     <AdminField label="Ülatekst" required>
@@ -182,7 +183,7 @@ export function AdminContent({ apiBaseUrl }) {
                   </Stack>
 
                   <Stack gap={3}>
-                    <Heading as="h3" color="#0b3d4a" fontSize="lg">
+                    <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
                       Kontakt
                     </Heading>
                     <AdminField label="Nimi" required>
@@ -213,8 +214,8 @@ export function AdminContent({ apiBaseUrl }) {
 
         <Button
           alignSelf="flex-start"
-          bg="#0f766e"
-          borderRadius="2xl"
+          bg={ui.colors.primary}
+          borderRadius={ui.radii.control}
           color="white"
           loading={isSaving}
           onClick={saveContent}

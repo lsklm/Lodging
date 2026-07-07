@@ -1,7 +1,7 @@
 import { Card, Field, Flex, Grid, Heading, Input, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
+import { ui } from '../styles/ui'
 import { Eyebrow } from './Eyebrow'
-import { numberInputWidth } from './formSizing'
 import { MobileNumberStepper } from './MobileNumberStepper'
 
 export function SaunaSelector({
@@ -28,7 +28,7 @@ export function SaunaSelector({
     <>
       <Stack gap={1} mb={4} mt={8}>
         <Eyebrow>{copy.sauna.eyebrow}</Eyebrow>
-        <Heading as="h2" color="#0b3d4a" fontSize="3xl">
+        <Heading as="h2" color={ui.colors.primaryText} fontSize="3xl">
           {copy.sauna.title}
         </Heading>
       </Stack>
@@ -37,9 +37,9 @@ export function SaunaSelector({
         {saunaOptions.map((option) => (
           <Card.Root
             as="button"
-            bg={option.id === booking.saunaId ? '#e8f6f6' : 'white'}
-            borderColor={option.id === booking.saunaId ? '#0f766e' : '#dbeeee'}
-            borderRadius="2xl"
+            bg={option.id === booking.saunaId ? ui.colors.selectedBg : 'white'}
+            borderColor={option.id === booking.saunaId ? ui.colors.primary : ui.colors.border}
+            borderRadius={ui.radii.card}
             key={option.id}
             minH="90px"
             textAlign="left"
@@ -64,13 +64,13 @@ export function SaunaSelector({
                       <Field.Label>{copy.sauna.evenings}</Field.Label>
                       <Flex align="center" gap={2}>
                         <Input
-                          bg="#f8fcfc"
-                          borderRadius="2xl"
+                          bg={ui.colors.inputBg}
+                          borderRadius={ui.radii.control}
                           max={Math.max(maxSaunaEvenings, 1)}
                           min="1"
                           type="number"
                           value={eveningInput}
-                          w={numberInputWidth}
+                          w={ui.sizes.numberInput}
                           onBlur={() => setEveningInput(String(booking.saunaEvenings))}
                           onClick={(event) => event.stopPropagation()}
                           onChange={(event) => {
@@ -99,13 +99,13 @@ export function SaunaSelector({
                       <Field.Label>{copy.sauna.hours}</Field.Label>
                       <Flex align="center" gap={2}>
                         <Input
-                          bg="#f8fcfc"
-                          borderRadius="2xl"
+                          bg={ui.colors.inputBg}
+                          borderRadius={ui.radii.control}
                           max={maxSaunaHours}
                           min="1"
                           type="number"
                           value={hourInput}
-                          w={numberInputWidth}
+                          w={ui.sizes.numberInput}
                           onBlur={() => setHourInput(String(booking.saunaHours))}
                           onClick={(event) => event.stopPropagation()}
                           onChange={(event) => {

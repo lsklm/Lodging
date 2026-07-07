@@ -41,3 +41,12 @@
 - [ ] Add an audit log for admin actions.
 - [ ] Define MariaDB backup and restore process.
 - [ ] Add server error logging and monitoring.
+
+## Refactoring
+
+- [x] Extract public booking workflow logic from `App.jsx` into a `useBookingFlow` hook.
+- [x] Move shared date, room allocation, guest count, and sauna limit rules into reusable utilities for public and admin booking forms.
+- [x] Split `AdminBookings` into smaller components: filter bar, action bar, table, row details, delete modal, and CSV export helper.
+- [x] Split `AdminManualBooking` into smaller form sections for dates, rooms, sauna, transport, customer info, and submit handling.
+- [x] Replace manual `window.location.pathname` routing with a route map or React Router.
+- [x] Continue moving repeated visual values from large admin pages into `src/styles/ui.js`.

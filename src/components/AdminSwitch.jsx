@@ -1,4 +1,5 @@
 import { Box, Button } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 
 export function AdminSwitch({
   active,
@@ -12,10 +13,10 @@ export function AdminSwitch({
     <Button
       aria-checked={active}
       aria-label={ariaLabel}
-      bg={active ? '#d9f0ee' : '#fff1f2'}
+      bg={active ? ui.colors.primaryLight : ui.colors.dangerBg}
       borderColor={active ? '#8fcfca' : '#fecdd3'}
-      borderRadius="full"
-      color={active ? '#0b3d4a' : '#be123c'}
+      borderRadius={ui.radii.pill}
+      color={active ? ui.colors.primaryText : ui.colors.danger}
       disabled={disabled}
       gap={2}
       minW="132px"
@@ -25,15 +26,15 @@ export function AdminSwitch({
       onClick={() => onChange(!active)}
     >
       <Box
-        bg={active ? '#0f766e' : '#be123c'}
-        borderRadius="full"
+        bg={active ? ui.colors.primary : ui.colors.danger}
+        borderRadius={ui.radii.pill}
         h="16px"
         position="relative"
         w="32px"
       >
         <Box
           bg="white"
-          borderRadius="full"
+          borderRadius={ui.radii.pill}
           h="12px"
           left={active ? '17px' : '3px'}
           position="absolute"

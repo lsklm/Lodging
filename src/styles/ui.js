@@ -1,0 +1,30 @@
+export const ui = {
+  colors: {
+    border: '#dbeeee',
+    danger: '#be123c',
+    dangerBg: '#fff1f2',
+    dangerText: '#9f1239',
+    inputBg: '#f8fcfc',
+    navText: '#4a6570',
+    mutedText: '#5d737b',
+    pageBg: '#f6fbfb',
+    primary: '#0f766e',
+    primaryLight: '#d9f0ee',
+    primaryText: '#0b3d4a',
+    selectedBg: '#e8f6f6',
+    successBg: '#ecfdf5',
+    successText: '#047857',
+    text: '#102a33',
+    warningBg: '#fff7ed',
+    warningText: '#9a3412',
+  },
+  radii: {
+    card: '2xl',
+    control: '2xl',
+    pill: 'full',
+    smallControl: 'xl',
+  },
+  sizes: {
+    numberInput: { base: '60px', md: '60px' },
+  },
+}

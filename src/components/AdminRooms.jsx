@@ -8,6 +8,7 @@ import {
 import { useCallback, useState } from 'react'
 import { useAdminResource } from '../hooks/useAdminResource'
 import { useAdminSave } from '../hooks/useAdminSave'
+import { ui } from '../styles/ui'
 import { AdminAlert } from './AdminAlert'
 import { AdminCard } from './AdminCard'
 import { AdminField, AdminInput, AdminSelect, AdminTextarea } from './AdminFields'
@@ -176,7 +177,7 @@ export function AdminRooms({ apiBaseUrl }) {
                     <Stack gap={6}>
                       <Grid alignItems="start" gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr auto' }}>
                         <Box>
-                          <Heading as="h2" color="#0b3d4a" fontSize="xl">
+                          <Heading as="h2" color={ui.colors.primaryText} fontSize="xl">
                             {room.nameEt || room.id}
                           </Heading>
                         </Box>
@@ -191,7 +192,7 @@ export function AdminRooms({ apiBaseUrl }) {
                       </Grid>
 
                       <Stack gap={3}>
-                        <Heading as="h3" color="#0b3d4a" fontSize="lg">
+                        <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
                           Nimed ja kirjeldused
                         </Heading>
                         <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }}>
@@ -230,7 +231,7 @@ export function AdminRooms({ apiBaseUrl }) {
 
                       <Grid gap={8} gridTemplateColumns={{ base: '1fr', lg: '1fr 1fr' }}>
                         <Stack gap={3}>
-                          <Heading as="h3" color="#0b3d4a" fontSize="lg">
+                          <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
                             Seaded
                           </Heading>
                           <Grid
@@ -267,7 +268,7 @@ export function AdminRooms({ apiBaseUrl }) {
                         </Stack>
 
                         <Stack gap={3}>
-                          <Heading as="h3" color="#0b3d4a" fontSize="lg">
+                          <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
                             Hinnad
                           </Heading>
                           {room.priceUnit === 'room' ? (
@@ -307,7 +308,7 @@ export function AdminRooms({ apiBaseUrl }) {
                                     />
                                   </AdminField>
                                   <Button
-                                    borderRadius="2xl"
+                                    borderRadius={ui.radii.control}
                                     disabled={room.tiers.length <= 1}
                                     variant="outline"
                                     onClick={() => removeTier(room.id, tierIndex)}
@@ -318,7 +319,7 @@ export function AdminRooms({ apiBaseUrl }) {
                               ))}
                               <Button
                                 alignSelf="flex-start"
-                                borderRadius="2xl"
+                                borderRadius={ui.radii.control}
                                 variant="outline"
                                 onClick={() => addTier(room.id)}
                               >
@@ -331,8 +332,8 @@ export function AdminRooms({ apiBaseUrl }) {
 
                       <Button
                         alignSelf="flex-start"
-                        bg="#0f766e"
-                        borderRadius="2xl"
+                        bg={ui.colors.primary}
+                        borderRadius={ui.radii.control}
                         color="white"
                         loading={savingRoomId === room.id || isSaving}
                         onClick={() => saveRoom(room)}

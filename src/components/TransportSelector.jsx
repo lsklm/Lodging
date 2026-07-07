@@ -1,4 +1,5 @@
 import { Card, Heading, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import { ui } from '../styles/ui'
 import { Eyebrow } from './Eyebrow'
 
 export function TransportSelector({ booking, copy, transportOptions, onTransportChange }) {
@@ -6,7 +7,7 @@ export function TransportSelector({ booking, copy, transportOptions, onTransport
     <>
       <Stack gap={1} mb={4} mt={8}>
         <Eyebrow>{copy.transport.eyebrow}</Eyebrow>
-        <Heading as="h2" color="#0b3d4a" fontSize="3xl">
+        <Heading as="h2" color={ui.colors.primaryText} fontSize="3xl">
           {copy.transport.title}
         </Heading>
       </Stack>
@@ -19,9 +20,9 @@ export function TransportSelector({ booking, copy, transportOptions, onTransport
           return (
             <Card.Root
               as="button"
-              bg={selected ? '#e8f6f6' : 'white'}
-              borderColor={selected ? '#0f766e' : '#dbeeee'}
-              borderRadius="2xl"
+              bg={selected ? ui.colors.selectedBg : 'white'}
+              borderColor={selected ? ui.colors.primary : ui.colors.border}
+              borderRadius={ui.radii.card}
               key={option.id}
               minH="100px"
               textAlign="left"
@@ -31,7 +32,7 @@ export function TransportSelector({ booking, copy, transportOptions, onTransport
               <Card.Body>
                 <Stack gap={2}>
                   <Text fontWeight="700">{option.name ?? optionCopy.name}</Text>
-                  <Text color="#5d737b">{option.description ?? optionCopy.description}</Text>
+                  <Text color={ui.colors.mutedText}>{option.description ?? optionCopy.description}</Text>
                   {option.pricePerPerson > 0 && (
                     <Text fontWeight="900">
                       {option.pricePerPerson} {copy.transport.perPerson}

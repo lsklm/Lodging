@@ -2,7 +2,9 @@ import { Box, Button, Flex, Grid, Heading, Stack, Table, Text } from '@chakra-ui
 import { useCallback, useState } from 'react'
 import { useAdminResource } from '../hooks/useAdminResource'
 import { useAdminSave } from '../hooks/useAdminSave'
+import { ui } from '../styles/ui'
 import { formatAdminDate } from '../utils/adminFormatting'
+import { addDays, getTodayDate } from '../utils/booking'
 import { AdminAlert } from './AdminAlert'
 import { AdminCard } from './AdminCard'
 import { AdminField, AdminInput, AdminSelect } from './AdminFields'
@@ -10,23 +12,8 @@ import { TrashIcon } from './AdminIcons'
 import { AdminLoginCard } from './AdminLoginCard'
 import { AdminPageShell } from './AdminPageShell'
 
-function formatInputDate(date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
-}
-
-function addDays(dateValue, days) {
-  const date = new Date(`${dateValue}T00:00:00`)
-  date.setDate(date.getDate() + days)
-
-  return formatInputDate(date)
-}
-
 function getInitialForm(rooms = []) {
-  const startDate = formatInputDate(new Date())
+  const startDate = getTodayDate()
 
   return {
     endDate: addDays(startDate, 1),
@@ -150,7 +137,7 @@ export function AdminRoomBlocks({ apiBaseUrl }) {
         <AdminCard>
           <AdminCard.Body>
             <Stack as="form" gap={4} onSubmit={submitBlock}>
-              <Heading as="h2" color="#0b3d4a" fontSize="xl">
+              <Heading as="h2" color={ui.colors.primaryText} fontSize="xl">
                 Lisa kinnipanek
               </Heading>
               <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1.2fr 1fr 1fr 1.5fr auto' }}>
@@ -188,8 +175,8 @@ export function AdminRoomBlocks({ apiBaseUrl }) {
                 </AdminField>
                 <Flex align="end">
                   <Button
-                    bg="#0f766e"
-                    borderRadius="2xl"
+                    bg={ui.colors.primary}
+                    borderRadius={ui.radii.control}
                     color="white"
                     disabled={!form.roomId}
                     loading={isSaving}
@@ -206,13 +193,13 @@ export function AdminRoomBlocks({ apiBaseUrl }) {
         <AdminCard overflow="hidden">
           {blocks.length === 0 && (
             <AdminCard.Body>
-              <Text color="#5d737b">Kinnipanekuid veel ei ole.</Text>
+              <Text color={ui.colors.mutedText}>Kinnipanekuid veel ei ole.</Text>
             </AdminCard.Body>
           )}
           {blocks.length > 0 && (
             <Box overflowX="auto" px={{ base: 3, md: 5 }} py={2}>
               <Table.Root minW="760px" size="sm">
-                <Table.Header bg="#f8fcfc">
+                <Table.Header bg={ui.colors.inputBg}>
                   <Table.Row>
                     <Table.ColumnHeader>Tuba</Table.ColumnHeader>
                     <Table.ColumnHeader>Kuupäevad</Table.ColumnHeader>
@@ -233,8 +220,8 @@ export function AdminRoomBlocks({ apiBaseUrl }) {
                           aria-label="Eemalda kinnipanek"
                           bg="white"
                           borderColor="#fecdd3"
-                          borderRadius="xl"
-                          color="#be123c"
+                          borderRadius={ui.radii.smallControl}
+                          color={ui.colors.danger}
                           h="32px"
                           loading={deletingBlockId === block.id}
                           minW="32px"
