@@ -115,10 +115,12 @@ export function RoomSelector({
                 <Flex align="stretch" direction={{ base: 'column', sm: 'row' }}>
                   <Box
                     aria-label={roomName}
+                    alignSelf="stretch"
                     aspectRatio={{ base: '3 / 2', sm: 'auto' }}
                     bgImage={`url(${room.image})`}
                     bgPosition="center"
                     bgSize="cover"
+                    minH={{ sm: '126px' }}
                     opacity={available ? 1 : 0.58}
                     flexShrink={0}
                     role="img"
