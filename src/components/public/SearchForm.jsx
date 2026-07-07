@@ -1,6 +1,7 @@
 import { Button, Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 import { ui } from '../../styles/ui'
+import { getTodayDate } from '../../utils/booking'
 import { AvailabilityCalendarModal } from '../shared/AvailabilityCalendarModal'
 import { MobileNumberStepper } from '../shared/MobileNumberStepper'
 
@@ -30,6 +31,7 @@ export function SearchForm({
   const [guestInput, setGuestInput] = useState(String(booking.guests))
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [calendarStartDate, setCalendarStartDate] = useState('')
+  const minimumCheckIn = getTodayDate()
   const minimumCheckOut = getNextDate(booking.checkIn)
 
   function openCalendar() {
@@ -38,6 +40,10 @@ export function SearchForm({
   }
 
   function selectCalendarDate(date) {
+    if (date < minimumCheckIn) {
+      return
+    }
+
     if (!calendarStartDate || date <= calendarStartDate) {
       setCalendarStartDate(date)
       onBookingChange('checkIn', date)
@@ -78,6 +84,7 @@ export function SearchForm({
             <Input
               bg={ui.colors.inputBg}
               borderRadius={ui.radii.control}
+              min={minimumCheckIn}
               type="date"
               value={booking.checkIn}
               onFocus={openCalendar}

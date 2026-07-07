@@ -1,6 +1,6 @@
 import { Box, Button, Grid, Heading, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { useEffect, useMemo, useState } from 'react'
-import { addDays, formatDisplayDate } from '../../utils/booking'
+import { addDays, formatDisplayDate, getTodayDate } from '../../utils/booking'
 
 const roomColors = ['#065f46', '#84cc16', '#b45309', '#7c3aed']
 const weekdayLabels = {
@@ -129,6 +129,7 @@ export function AvailabilityCalendarModal({
   const [hoverDate, setHoverDate] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const minSelectableDate = !adminMode && onDateSelect ? getTodayDate() : ''
   const visibleMonthCount = useBreakpointValue({ base: 1, md: 3 }) ?? 1
   const effectiveRooms = rooms.length > 0 ? rooms : calendarRooms
   const visibleMonths = useMemo(() => (
@@ -314,6 +315,7 @@ export function AvailabilityCalendarModal({
                 isLoading={isLoading}
                 adminMode={adminMode}
                 language={language}
+                minSelectableDate={minSelectableDate}
                 monthStart={month}
                 onDateSelect={onDateSelect}
                 ranges={ranges}
@@ -432,6 +434,7 @@ function MonthCalendar({
   adminMode,
   isLoading,
   language,
+  minSelectableDate,
   monthStart,
   onAdminDayClick,
   onDateSelect,
@@ -472,8 +475,9 @@ function MonthCalendar({
           const selectionState = day.inMonth
             ? getDateSelectionState(day.date, selectedRange)
             : 'none'
-          const isActionable = day.inMonth && (adminMode || onDateSelect)
-          const isHoverTarget = Boolean(day.inMonth && hoverDate && day.date === hoverDate)
+          const isDisabled = Boolean(day.inMonth && minSelectableDate && day.date < minSelectableDate)
+          const isActionable = day.inMonth && !isDisabled && (adminMode || onDateSelect)
+          const isHoverTarget = Boolean(day.inMonth && !isDisabled && hoverDate && day.date === hoverDate)
 
           return (
             <Box
@@ -485,7 +489,7 @@ function MonthCalendar({
               color={getDayColor({ day, selectionState })}
               key={day.date}
               minH="46px"
-              opacity={isLoading ? 0.55 : 1}
+              opacity={isLoading || isDisabled ? 0.55 : 1}
               p={1}
               role={isActionable ? 'button' : undefined}
               tabIndex={isActionable ? 0 : undefined}
@@ -498,8 +502,8 @@ function MonthCalendar({
                     ? occupiedRooms.map((room) => getRoomName(room, language)).join(', ')
                     : 'Vaba'
               }
-              cursor={isActionable ? 'pointer' : 'default'}
-              onMouseEnter={onDateSelect && !adminMode && day.inMonth
+              cursor={isActionable ? 'pointer' : isDisabled ? 'not-allowed' : 'default'}
+              onMouseEnter={onDateSelect && !adminMode && day.inMonth && !isDisabled
                 ? () => onDateHover(day.date)
                 : undefined}
               onClick={isActionable ? () => {
