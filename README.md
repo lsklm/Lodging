@@ -13,19 +13,27 @@ Booking application for **Keri Magama külalistemaja**. The project includes a p
 ## Project Structure
 
 ```text
-src/                    React frontend
-src/components/          Public and admin UI components
-src/hooks/               Shared admin data/save hooks
-src/utils/               Formatting and auth helpers
-src/assets/              Local room and hero images
-server/                 Express API and backend logic
-server/index.js          Main API server
-server/pricing.js        Booking validation, pricing, availability helpers
-server/mail.js           Email notification templates
-server/schema.sql        Base database schema
-server/migrations/       Incremental SQL migrations
-public/                  Static public assets
-dist/                    Production build output
+src/                              React frontend
+src/appRoutes.jsx                 Frontend route map
+src/components/public/            Public booking page components
+src/components/shared/            Shared UI components
+src/components/admin/             Admin feature pages
+src/components/admin/shared/      Shared admin UI components
+src/components/admin/bookings/    Admin booking list components
+src/components/admin/manual-booking/
+                                  Admin add/edit booking form sections
+src/hooks/                        Shared booking and admin data hooks
+src/utils/                        Date, formatting, auth, and booking helpers
+src/styles/                       Shared UI style constants
+src/assets/                       Local room and hero images
+server/                           Express API and backend logic
+server/index.js                   Main API server
+server/pricing.js                 Booking validation, pricing, availability helpers
+server/mail.js                    Email notification templates
+server/schema.sql                 Base database schema
+server/migrations/                Incremental SQL migrations
+public/                           Static public assets
+dist/                             Production build output
 ```
 
 ## Setup

@@ -50,3 +50,4 @@
 - [x] Split `AdminManualBooking` into smaller form sections for dates, rooms, sauna, transport, customer info, and submit handling.
 - [x] Replace manual `window.location.pathname` routing with a route map or React Router.
 - [x] Continue moving repeated visual values from large admin pages into `src/styles/ui.js`.
+- [x] Organize frontend components into public, shared, and admin feature folders.

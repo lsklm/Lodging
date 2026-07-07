@@ -1,9 +1,9 @@
-import { AdminBookings } from './components/AdminBookings'
-import { AdminContent } from './components/AdminContent'
-import { AdminManualBooking } from './components/AdminManualBooking'
-import { AdminRoomBlocks } from './components/AdminRoomBlocks'
-import { AdminRooms } from './components/AdminRooms'
-import { AdminServices } from './components/AdminServices'
+import { AdminBookings } from './components/admin/bookings/AdminBookings'
+import { AdminContent } from './components/admin/AdminContent'
+import { AdminManualBooking } from './components/admin/manual-booking/AdminManualBooking'
+import { AdminRoomBlocks } from './components/admin/AdminRoomBlocks'
+import { AdminRooms } from './components/admin/AdminRooms'
+import { AdminServices } from './components/admin/AdminServices'
 
 const adminRoutes = [
   {
