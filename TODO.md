@@ -15,6 +15,7 @@
 - [x] Add or edit bookings directly from the calendar.
 - [x] Search and filter bookings by date, client, room, and status.
 - [x] Export bookings as CSV.
+- [ ] Add, change, and delete rooms in admin.
 
 ## Pricing & Availability
 
