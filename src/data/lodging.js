@@ -38,7 +38,7 @@ export const translations = {
       eyebrow: 'Two rooms and sauna',
       title: 'Book a quiet stay by the coast.',
       description:
-        'Choose your dates, select a room, add sauna time, and continue to checkout when the backend is connected.',
+        'Choose your dates, room, and extras. Your booking is confirmed after secure payment.',
     },
     form: {
       searchLabel: 'Search availability',
@@ -132,7 +132,7 @@ export const translations = {
       book: 'Book',
       checkout: 'Continue to checkout',
       checkoutNote:
-        'This creates a pending booking request. Payment will be added later.',
+        'You will be redirected to secure payment. Your booking is confirmed after the payment succeeds.',
       checkoutSubmitting: 'Sending...',
       checkoutSuccess: 'Booking request received. We will contact you soon.',
       checkoutError: 'Could not send the booking request. Please try again.',
@@ -162,7 +162,7 @@ export const translations = {
       eyebrow: 'Kaks tuba ja saun',
       title: 'Broneeri rahulik puhkus mere ääres.',
       description:
-        'Vali kuupäevad, tuba ja saunaaeg ning jätka maksmisega, kui taustasüsteem on ühendatud.',
+        'Vali kuupäevad, tuba ja lisateenused ning kinnita broneering turvalise maksega.',
     },
     form: {
       searchLabel: 'Kontrolli saadavust',
@@ -255,7 +255,8 @@ export const translations = {
       capacityMessage: 'Vali selle külaliste arvu jaoks lisatube.',
       book: 'Alusta broneerimist',
       checkout: 'Jätka maksmisega',
-      checkoutNote: 'See saadab broneeringusoovi. Makse lisandub hiljem.',
+      checkoutNote:
+        'Jätkamisel suunatakse sind turvalisele maksele. Broneering kinnitatakse pärast makse õnnestumist.',
       checkoutSubmitting: 'Saadan...',
       checkoutSuccess: 'Broneeringusoov on saadetud. Võtame sinuga peagi ühendust.',
       checkoutError: 'Broneeringusoovi saatmine ebaõnnestus. Palun proovi uuesti.',

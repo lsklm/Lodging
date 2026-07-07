@@ -118,6 +118,7 @@ export function AvailabilityCalendarModal({
   language,
   onClose,
   onDateSelect,
+  isSelectingRangeEnd = false,
   rooms,
   selectedRange,
 }) {
@@ -145,9 +146,14 @@ export function AvailabilityCalendarModal({
     ]))
   ), [effectiveRooms])
   const previewRange = useMemo(() => {
+    if (!adminMode && onDateSelect && !isSelectingRangeEnd) {
+      return selectedRange
+    }
+
     if (
       adminMode
       || !onDateSelect
+      || !isSelectingRangeEnd
       || !selectedRange?.checkIn
       || !hoverDate
       || hoverDate <= selectedRange.checkIn
@@ -159,7 +165,7 @@ export function AvailabilityCalendarModal({
       checkIn: selectedRange.checkIn,
       checkOut: hoverDate,
     }
-  }, [adminMode, hoverDate, onDateSelect, selectedRange])
+  }, [adminMode, hoverDate, isSelectingRangeEnd, onDateSelect, selectedRange])
 
   function openNewBooking(date) {
     window.location.href = `/admin/new-booking?checkIn=${date}&checkOut=${addDays(date, 1)}`
@@ -313,6 +319,7 @@ export function AvailabilityCalendarModal({
                 ranges={ranges}
                 roomsById={roomsById}
                 selectedRange={previewRange}
+                hoverDate={!adminMode && !isSelectingRangeEnd ? hoverDate : ''}
                 onAdminDayClick={handleAdminDayClick}
                 onDateHover={setHoverDate}
               />
@@ -429,6 +436,7 @@ function MonthCalendar({
   onAdminDayClick,
   onDateSelect,
   onDateHover,
+  hoverDate,
   ranges,
   roomsById,
   selectedRange,
@@ -440,7 +448,11 @@ function MonthCalendar({
       <Heading as="h3" color="#0b3d4a" fontSize="lg" textTransform="capitalize">
         {getMonthLabel(monthStart, language)}
       </Heading>
-      <Grid gap={1} gridTemplateColumns="repeat(7, minmax(0, 1fr))">
+      <Grid
+        gap={1}
+        gridTemplateColumns="repeat(7, minmax(0, 1fr))"
+        onMouseLeave={onDateSelect && !adminMode ? () => onDateHover('') : undefined}
+      >
         {(weekdayLabels[language] ?? weekdayLabels.et).map((weekday) => (
           <Text color="#5d737b" fontSize="xs" fontWeight="800" key={weekday} textAlign="center">
             {weekday}
@@ -461,13 +473,15 @@ function MonthCalendar({
             ? getDateSelectionState(day.date, selectedRange)
             : 'none'
           const isActionable = day.inMonth && (adminMode || onDateSelect)
+          const isHoverTarget = Boolean(day.inMonth && hoverDate && day.date === hoverDate)
 
           return (
             <Box
               bg={getDayBackground({ occupiedRooms, selectionState })}
               border="1px solid"
-              borderColor={day.inMonth ? '#dbeeee' : '#edf5f5'}
+              borderColor={isHoverTarget ? '#0f766e' : day.inMonth ? '#dbeeee' : '#edf5f5'}
               borderRadius="lg"
+              boxShadow={isHoverTarget ? '0 0 0 2px rgba(15, 118, 110, 0.22)' : undefined}
               color={getDayColor({ day, selectionState })}
               key={day.date}
               minH="46px"
@@ -488,7 +502,6 @@ function MonthCalendar({
               onMouseEnter={onDateSelect && !adminMode && day.inMonth
                 ? () => onDateHover(day.date)
                 : undefined}
-              onMouseLeave={onDateSelect && !adminMode ? () => onDateHover('') : undefined}
               onClick={isActionable ? () => {
                 if (adminMode) {
                   onAdminDayClick(day, occupiedRanges)

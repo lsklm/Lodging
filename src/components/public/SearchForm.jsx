@@ -140,6 +140,7 @@ export function SearchForm({
           apiBaseUrl={apiBaseUrl}
           booking={booking}
           copy={copy}
+          isSelectingRangeEnd={Boolean(calendarStartDate)}
           language={language}
           rooms={rooms}
           selectedRange={{

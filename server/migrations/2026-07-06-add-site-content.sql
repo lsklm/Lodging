@@ -12,6 +12,6 @@ VALUES
   ('footer_email', 'hotel@keri.ee', 'hotel@keri.ee'),
   ('hero_eyebrow', 'Two rooms and sauna', 'Kaks tuba ja saun'),
   ('hero_title', 'Book a quiet stay by the coast.', 'Broneeri rahulik puhkus mere ääres.'),
-  ('hero_description', 'Choose your dates, select a room, add sauna time, and continue to checkout when the backend is connected.', 'Vali kuupäevad, tuba ja saunaaeg ning jätka maksmisega, kui taustasüsteem on ühendatud.')
+  ('hero_description', 'Choose your dates, room, and extras. Your booking is confirmed after secure payment.', 'Vali kuupäevad, tuba ja lisateenused ning kinnita broneering turvalise maksega.')
 ON DUPLICATE KEY UPDATE
   key_name = VALUES(key_name);
