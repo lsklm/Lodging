@@ -1,7 +1,7 @@
 import { Button, Card, Field, Flex, Grid, Input } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 import { ui } from '../../styles/ui'
-import { getTodayDate } from '../../utils/booking'
+import { formatDisplayDate, getTodayDate } from '../../utils/booking'
 import { AvailabilityCalendarModal } from '../shared/AvailabilityCalendarModal'
 import { MobileNumberStepper } from '../shared/MobileNumberStepper'
 
@@ -32,10 +32,14 @@ export function SearchForm({
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [calendarStartDate, setCalendarStartDate] = useState('')
   const minimumCheckIn = getTodayDate()
-  const minimumCheckOut = getNextDate(booking.checkIn)
 
-  function openCalendar() {
+  function openArrivalCalendar() {
     setCalendarStartDate('')
+    setCalendarOpen(true)
+  }
+
+  function openDepartureCalendar() {
+    setCalendarStartDate(booking.checkIn)
     setCalendarOpen(true)
   }
 
@@ -84,11 +88,17 @@ export function SearchForm({
             <Input
               bg={ui.colors.inputBg}
               borderRadius={ui.radii.control}
-              min={minimumCheckIn}
-              type="date"
-              value={booking.checkIn}
-              onFocus={openCalendar}
-              onChange={(event) => onBookingChange('checkIn', event.target.value)}
+              cursor="pointer"
+              readOnly
+              type="text"
+              value={formatDisplayDate(booking.checkIn)}
+              onClick={openArrivalCalendar}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  openArrivalCalendar()
+                }
+              }}
             />
           </Field.Root>
           <Field.Root>
@@ -96,11 +106,17 @@ export function SearchForm({
             <Input
               bg={ui.colors.inputBg}
               borderRadius={ui.radii.control}
-              min={minimumCheckOut}
-              type="date"
-              value={booking.checkOut}
-              onFocus={openCalendar}
-              onChange={(event) => onBookingChange('checkOut', event.target.value)}
+              cursor="pointer"
+              readOnly
+              type="text"
+              value={formatDisplayDate(booking.checkOut)}
+              onClick={openDepartureCalendar}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  openDepartureCalendar()
+                }
+              }}
             />
           </Field.Root>
           <Field.Root>
@@ -136,7 +152,7 @@ export function SearchForm({
             borderRadius={ui.radii.control}
             color="white"
             minW={{ base: '100%', lg: '132px' }}
-            onClick={openCalendar}
+            onClick={openArrivalCalendar}
           >
             {copy.calendar?.button ?? 'Kalender'}
           </Button>
