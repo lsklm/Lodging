@@ -32,6 +32,7 @@ server/pricing.js                 Booking validation, pricing, availability help
 server/mail.js                    Email notification templates
 server/schema.sql                 Base database schema
 server/migrations/                Incremental SQL migrations
+uploads/rooms/                    Runtime room photo uploads
 public/                           Static public assets
 dist/                             Production build output
 ```
@@ -124,7 +125,7 @@ Admin pages live under `/admin`. Authentication uses:
 2. A short-lived bearer token stored in `sessionStorage`.
 3. `ADMIN_SESSION_SECRET` for token signing.
 
-Admin features include booking listing, manual bookings, editing bookings, room blocks, room details, service options, site content, calendar view, and CSV export.
+Admin features include booking listing, manual bookings, editing bookings, room blocks, room details and photo galleries, service options, site content, calendar view, and CSV export.
 
 ## Shopify Payments
 
@@ -145,6 +146,8 @@ npm run build
 ```
 
 Upload `dist/`, `server/`, `package.json`, and `package-lock.json` to the server as needed. On Zone, run the backend with PM2 and proxy the subdomain to the configured Node port.
+
+Room photos are uploaded at runtime to `uploads/rooms/`. Keep this directory writable by the Node process and do not overwrite it when deploying new builds.
 
 Restart the API after backend changes:
 

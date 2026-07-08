@@ -16,6 +16,7 @@
 - [x] Search and filter bookings by date, client, room, and status.
 - [x] Export bookings as CSV.
 - [x] Add, change, and delete rooms in admin.
+- [x] Manage multiple room photos in admin.
 
 ## Pricing & Availability
 
