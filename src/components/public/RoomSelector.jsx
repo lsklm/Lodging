@@ -1,6 +1,7 @@
 import {
   Badge,
   Box,
+  Button,
   Card,
   Field,
   Flex,
@@ -27,6 +28,7 @@ export function RoomSelector({
   onRoomGuestChange,
   onRoomToggle,
 }) {
+  const [previewRoom, setPreviewRoom] = useState(null)
   const [roomGuestInputs, setRoomGuestInputs] = useState({})
 
   useEffect(() => {
@@ -60,6 +62,32 @@ export function RoomSelector({
         onRoomToggle(roomId)
       }
     }
+  }
+
+  function showPreviousPreviewImage() {
+    setPreviewRoom((current) => {
+      if (!current) {
+        return current
+      }
+
+      return {
+        ...current,
+        index: current.index === 0 ? current.images.length - 1 : current.index - 1,
+      }
+    })
+  }
+
+  function showNextPreviewImage() {
+    setPreviewRoom((current) => {
+      if (!current) {
+        return current
+      }
+
+      return {
+        ...current,
+        index: current.index === current.images.length - 1 ? 0 : current.index + 1,
+      }
+    })
   }
 
   return (
@@ -114,17 +142,30 @@ export function RoomSelector({
               <Card.Body p={0}>
                 <Flex align="stretch" direction={{ base: 'column', sm: 'row' }}>
                   <Box
-                    aria-label={roomName}
+                    aria-label={room.image ? `${roomName} foto` : roomName}
                     alignSelf="stretch"
+                    as={room.image ? 'button' : 'div'}
                     aspectRatio={{ base: '3 / 2', sm: 'auto' }}
-                    bgImage={`url(${room.image})`}
+                    bg={room.image ? undefined : ui.colors.primaryLight}
+                    bgImage={room.image ? `url(${room.image})` : undefined}
                     bgPosition="center"
                     bgSize="cover"
+                    cursor={room.image ? 'zoom-in' : undefined}
+                    flexShrink={0}
                     minH={{ sm: '126px' }}
                     opacity={available ? 1 : 0.58}
-                    flexShrink={0}
-                    role="img"
+                    role={room.image ? undefined : 'img'}
+                    type={room.image ? 'button' : undefined}
                     w={{ base: '100%', sm: '150px', md: '170px' }}
+                    onClick={room.image ? (event) => {
+                      event.stopPropagation()
+                      setPreviewRoom({
+                        images: room.images?.length ? room.images : [room.image],
+                        index: 0,
+                        name: roomName,
+                      })
+                    } : undefined}
+                    onKeyDown={(event) => event.stopPropagation()}
                   />
                   <Box flex="1">
                     <Flex
@@ -236,6 +277,72 @@ export function RoomSelector({
           )
         })}
       </Stack>
+      {previewRoom && (
+        <Box
+          alignItems="center"
+          bg="rgba(16, 42, 51, 0.78)"
+          display="flex"
+          inset={0}
+          justifyContent="center"
+          p={{ base: 3, md: 6 }}
+          position="fixed"
+          zIndex={50}
+          onClick={() => setPreviewRoom(null)}
+        >
+          <Box maxH="92vh" maxW="1100px" onClick={(event) => event.stopPropagation()} position="relative" w="100%">
+            <Box
+              alt={previewRoom.name}
+              as="img"
+              borderRadius={ui.radii.card}
+              maxH="82vh"
+              mx="auto"
+              objectFit="contain"
+              src={previewRoom.images[previewRoom.index]}
+              w="100%"
+            />
+            {previewRoom.images.length > 1 && (
+              <>
+                <Button
+                  aria-label="Eelmine foto"
+                  bg="white"
+                  borderRadius={ui.radii.pill}
+                  color={ui.colors.primaryText}
+                  left={3}
+                  minW="42px"
+                  opacity={0.58}
+                  position="absolute"
+                  top="50%"
+                  transform="translateY(-50%)"
+                  _hover={{ opacity: 0.92 }}
+                  onClick={showPreviousPreviewImage}
+                >
+                  ‹
+                </Button>
+                <Button
+                  aria-label="Järgmine foto"
+                  bg="white"
+                  borderRadius={ui.radii.pill}
+                  color={ui.colors.primaryText}
+                  minW="42px"
+                  opacity={0.58}
+                  position="absolute"
+                  right={3}
+                  top="50%"
+                  transform="translateY(-50%)"
+                  _hover={{ opacity: 0.92 }}
+                  onClick={showNextPreviewImage}
+                >
+                  ›
+                </Button>
+              </>
+            )}
+            <Text color="white" fontWeight="800" mt={3} textAlign="center">
+              {previewRoom.name}
+              {previewRoom.images.length > 1 ? ` (${previewRoom.index + 1}/${previewRoom.images.length})` : ''}
+            </Text>
+          </Box>
+        </Box>
+      )}
     </>
   )
 }

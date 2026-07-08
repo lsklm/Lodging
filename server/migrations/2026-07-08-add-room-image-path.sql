@@ -1,0 +1,2 @@
+ALTER TABLE rooms
+  ADD COLUMN IF NOT EXISTS image_path VARCHAR(255) NULL AFTER description_et;

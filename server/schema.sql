@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   name_et VARCHAR(160) NOT NULL,
   description_en VARCHAR(255) NULL,
   description_et VARCHAR(255) NULL,
+  image_path VARCHAR(255) NULL,
   sleeps TINYINT UNSIGNED NOT NULL,
   price_unit ENUM('guest', 'room') NOT NULL DEFAULT 'guest',
   active TINYINT(1) NOT NULL DEFAULT 1,
@@ -28,6 +29,18 @@ CREATE TABLE IF NOT EXISTS room_price_tiers (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY unique_room_tier (room_id, min_guests),
   CONSTRAINT fk_room_price_tiers_room
+    FOREIGN KEY (room_id) REFERENCES rooms (id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS room_images (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  room_id VARCHAR(64) NOT NULL,
+  image_path VARCHAR(255) NOT NULL,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY index_room_images_room (room_id, sort_order, id),
+  CONSTRAINT fk_room_images_room
     FOREIGN KEY (room_id) REFERENCES rooms (id)
     ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

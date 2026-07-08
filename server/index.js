@@ -1,6 +1,7 @@
 import express from 'express'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { dirname, join } from 'node:path'
+import { mkdir, unlink, writeFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { stringify } from 'node:querystring'
 import { fileURLToPath } from 'node:url'
 import { pool } from './db.js'
@@ -17,6 +18,7 @@ const port = Number(process.env.PORT ?? 3000)
 const serverDir = dirname(fileURLToPath(import.meta.url))
 const publicDir = join(serverDir, '..')
 const indexHtmlPath = join(publicDir, 'index.html')
+const roomUploadsDir = join(publicDir, 'uploads', 'rooms')
 const siteContentFields = [
   'guesthouse_name',
   'footer_organization',
@@ -38,7 +40,7 @@ const normalizedAdminSessionHours = (
 
 app.set('trust proxy', true)
 app.use('/api/shopify/webhooks', express.raw({ type: 'application/json' }))
-app.use(express.json({ limit: '64kb' }))
+app.use(express.json({ limit: '8mb' }))
 app.use((request, response, next) => {
   const allowedOrigins = (process.env.ALLOWED_ORIGIN ?? '')
     .split(',')
@@ -80,6 +82,7 @@ app.get('/api/config', async (_request, response) => {
     const [
       [rooms],
       [roomPriceTiers],
+      [roomImages],
       [saunaOptions],
       [transportOptions],
       [siteContentRows],
@@ -91,6 +94,7 @@ app.get('/api/config', async (_request, response) => {
           name_et AS nameEt,
           description_en AS descriptionEn,
           description_et AS descriptionEt,
+          image_path AS imagePath,
           sleeps,
           price_unit AS priceUnit
          FROM rooms
@@ -102,6 +106,11 @@ app.get('/api/config', async (_request, response) => {
          FROM room_price_tiers
          WHERE active = 1
          ORDER BY room_id, min_guests`,
+      ),
+      pool.query(
+        `SELECT room_id AS roomId, image_path AS imagePath
+         FROM room_images
+         ORDER BY room_id, sort_order, id`,
       ),
       pool.query(
         `SELECT
@@ -142,10 +151,15 @@ app.get('/api/config', async (_request, response) => {
         ],
       }
     }, {})
+    const imagesByRoom = getRoomImagesByRoomId(roomImages)
 
     response.json({
       rooms: rooms.map((room) => {
         const tiers = tiersByRoom[room.id] ?? []
+        const imagePaths = imagesByRoom[room.id]?.map((image) => image.imagePath) ?? []
+        const roomImagePaths = imagePaths.length > 0
+          ? imagePaths
+          : [room.imagePath].filter(Boolean)
 
         if (room.priceUnit === 'room') {
           return {
@@ -154,6 +168,8 @@ app.get('/api/config', async (_request, response) => {
             nameEt: room.nameEt,
             descriptionEn: room.descriptionEn,
             descriptionEt: room.descriptionEt,
+            imagePath: roomImagePaths[0] ?? null,
+            imagePaths: roomImagePaths,
             sleeps: Number(room.sleeps),
             priceUnit: 'room',
             price: tiers[0]?.price ?? 0,
@@ -166,6 +182,8 @@ app.get('/api/config', async (_request, response) => {
           nameEt: room.nameEt,
           descriptionEn: room.descriptionEn,
           descriptionEt: room.descriptionEt,
+          imagePath: roomImagePaths[0] ?? null,
+          imagePaths: roomImagePaths,
           sleeps: Number(room.sleeps),
           pricing: {
             type: 'guest-tiers',
@@ -858,7 +876,7 @@ app.delete('/api/admin/room-blocks/:id', requireAdmin, async (request, response)
 
 app.get('/api/admin/rooms', requireAdmin, async (_request, response) => {
   try {
-    const [[rooms], [tiers]] = await Promise.all([
+    const [[rooms], [tiers], [roomReferences], [roomImages]] = await Promise.all([
       pool.query(
         `SELECT
           id,
@@ -866,6 +884,7 @@ app.get('/api/admin/rooms', requireAdmin, async (_request, response) => {
           name_et AS nameEt,
           description_en AS descriptionEn,
           description_et AS descriptionEt,
+          image_path AS imagePath,
           sleeps,
           price_unit AS priceUnit,
           active,
@@ -882,28 +901,106 @@ app.get('/api/admin/rooms', requireAdmin, async (_request, response) => {
          FROM room_price_tiers
          ORDER BY room_id, min_guests`,
       ),
+      pool.query(
+        `SELECT room_id AS roomId, COUNT(*) AS bookingCount
+         FROM booking_rooms
+         GROUP BY room_id`,
+      ),
+      pool.query(
+        `SELECT id, room_id AS roomId, image_path AS imagePath, sort_order AS sortOrder
+         FROM room_images
+         ORDER BY room_id, sort_order, id`,
+      ),
     ])
+    const bookingCountsByRoomId = Object.fromEntries(
+      roomReferences.map((reference) => [reference.roomId, Number(reference.bookingCount)]),
+    )
+    const imagesByRoom = getRoomImagesByRoomId(roomImages)
 
     response.json({
-      rooms: rooms.map((room) => ({
-        ...room,
-        active: Boolean(room.active),
-        sleeps: Number(room.sleeps),
-        sortOrder: Number(room.sortOrder),
-        tiers: tiers
-          .filter((tier) => tier.roomId === room.id)
-          .map((tier) => ({
-            minGuests: Number(tier.minGuests),
-            price: Number(tier.price),
-            active: Boolean(tier.active),
-          })),
-      })),
+      rooms: rooms.map((room) => {
+        const images = imagesByRoom[room.id] ?? []
+
+        return {
+          ...room,
+          active: Boolean(room.active),
+          canDelete: !bookingCountsByRoomId[room.id],
+          images,
+          sleeps: Number(room.sleeps),
+          sortOrder: Number(room.sortOrder),
+          tiers: tiers
+            .filter((tier) => tier.roomId === room.id)
+            .map((tier) => ({
+              minGuests: Number(tier.minGuests),
+              price: Number(tier.price),
+              active: Boolean(tier.active),
+            })),
+        }
+      }),
     })
   } catch (error) {
     response.status(500).json({
       error: 'Could not load rooms.',
       code: error.code,
     })
+  }
+})
+
+app.post('/api/admin/rooms', requireAdmin, async (request, response) => {
+  const payload = request.body
+  const roomId = payload?.id?.trim()
+  const errors = validateAdminRoomPayload(payload, { requireId: true })
+
+  if (errors.length > 0) {
+    response.status(400).json({ errors })
+    return
+  }
+
+  const connection = await pool.getConnection()
+
+  try {
+    await connection.beginTransaction()
+
+    await connection.execute(
+      `INSERT INTO rooms (
+        id,
+        name_en,
+        name_et,
+        description_en,
+        description_et,
+        sleeps,
+        price_unit,
+        active,
+        sort_order
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        roomId,
+        payload.nameEn.trim(),
+        payload.nameEt.trim(),
+        payload.descriptionEn?.trim() || null,
+        payload.descriptionEt?.trim() || null,
+        Number(payload.sleeps),
+        payload.priceUnit,
+        payload.active ? 1 : 0,
+        Number(payload.sortOrder ?? 0),
+      ],
+    )
+
+    await saveRoomPriceTiers(connection, roomId, payload.tiers)
+    await connection.commit()
+    response.status(201).json({ ok: true, roomId })
+  } catch (error) {
+    await connection.rollback()
+
+    response.status(error.code === 'ER_DUP_ENTRY' ? 409 : 500).json({
+      error: error.code === 'ER_DUP_ENTRY'
+        ? 'Room ID already exists.'
+        : 'Could not create room.',
+      code: error.code,
+    })
+  } finally {
+    connection.release()
   }
 })
 
@@ -952,16 +1049,7 @@ app.put('/api/admin/rooms/:id', requireAdmin, async (request, response) => {
       return
     }
 
-    await connection.execute('DELETE FROM room_price_tiers WHERE room_id = ?', [roomId])
-    await Promise.all(
-      payload.tiers.map((tier) => (
-        connection.execute(
-          `INSERT INTO room_price_tiers (room_id, min_guests, price_per_night, active)
-           VALUES (?, ?, ?, ?)`,
-          [roomId, Number(tier.minGuests), Number(tier.price), tier.active === false ? 0 : 1],
-        )
-      )),
-    )
+    await saveRoomPriceTiers(connection, roomId, payload.tiers)
 
     await connection.commit()
     response.json({ ok: true })
@@ -973,6 +1061,178 @@ app.put('/api/admin/rooms/:id', requireAdmin, async (request, response) => {
     })
   } finally {
     connection.release()
+  }
+})
+
+app.post(
+  '/api/admin/rooms/:id/image',
+  requireAdmin,
+  express.raw({ limit: '5mb', type: ['image/jpeg', 'image/png', 'image/webp'] }),
+  async (request, response) => {
+    const roomId = request.params.id
+
+    if (!isValidRoomId(roomId)) {
+      response.status(400).json({ error: 'Invalid room ID.' })
+      return
+    }
+
+    try {
+      const [[room]] = await pool.query('SELECT image_path AS imagePath FROM rooms WHERE id = ? LIMIT 1', [roomId])
+
+      if (!room) {
+        response.status(404).json({ error: 'Room not found.' })
+        return
+      }
+
+      const imagePath = await saveRoomImage(roomId, request.headers['content-type'], request.body)
+      const [[sortOrderRow]] = await pool.query(
+        'SELECT COALESCE(MAX(sort_order), -1) + 1 AS nextSortOrder FROM room_images WHERE room_id = ?',
+        [roomId],
+      )
+      const [imageResult] = await pool.execute(
+        `INSERT INTO room_images (room_id, image_path, sort_order)
+         VALUES (?, ?, ?)`,
+        [roomId, imagePath, Number(sortOrderRow.nextSortOrder) || 0],
+      )
+
+      if (!room.imagePath) {
+        await pool.execute('UPDATE rooms SET image_path = ? WHERE id = ?', [imagePath, roomId])
+      }
+
+      response.json({
+        image: {
+          id: Number(imageResult.insertId),
+          imagePath,
+          sortOrder: Number(sortOrderRow.nextSortOrder) || 0,
+        },
+        imagePath,
+      })
+    } catch (error) {
+      response.status(400).json({
+        error: error.message || 'Could not upload room image.',
+        code: error.code,
+      })
+    }
+  },
+)
+
+app.delete('/api/admin/rooms/:id/image', requireAdmin, async (request, response) => {
+  const roomId = request.params.id
+
+  if (!isValidRoomId(roomId)) {
+    response.status(400).json({ error: 'Invalid room ID.' })
+    return
+  }
+
+  try {
+    const [[room]] = await pool.query('SELECT image_path AS imagePath FROM rooms WHERE id = ? LIMIT 1', [roomId])
+    const [images] = await pool.query(
+      'SELECT image_path AS imagePath FROM room_images WHERE room_id = ?',
+      [roomId],
+    )
+
+    if (!room) {
+      response.status(404).json({ error: 'Room not found.' })
+      return
+    }
+
+    await pool.execute('UPDATE rooms SET image_path = NULL WHERE id = ?', [roomId])
+    await pool.execute('DELETE FROM room_images WHERE room_id = ?', [roomId])
+    await Promise.all([
+      deleteRoomImageFile(room.imagePath),
+      ...images.map((image) => deleteRoomImageFile(image.imagePath)),
+    ])
+
+    response.json({ ok: true })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not delete room image.',
+      code: error.code,
+    })
+  }
+})
+
+app.delete('/api/admin/rooms/:roomId/images/:imageId', requireAdmin, async (request, response) => {
+  const roomId = request.params.roomId
+  const imageId = Number(request.params.imageId)
+
+  if (!isValidRoomId(roomId) || !Number.isInteger(imageId) || imageId < 1) {
+    response.status(400).json({ error: 'Invalid room image.' })
+    return
+  }
+
+  try {
+    const [[image]] = await pool.query(
+      `SELECT id, image_path AS imagePath
+       FROM room_images
+       WHERE id = ? AND room_id = ?
+       LIMIT 1`,
+      [imageId, roomId],
+    )
+
+    if (!image) {
+      response.status(404).json({ error: 'Room image not found.' })
+      return
+    }
+
+    await pool.execute('DELETE FROM room_images WHERE id = ? AND room_id = ?', [imageId, roomId])
+    await pool.execute(
+      `UPDATE rooms
+       SET image_path = (
+         SELECT image_path
+         FROM room_images
+         WHERE room_id = ?
+         ORDER BY sort_order, id
+         LIMIT 1
+       )
+       WHERE id = ?`,
+      [roomId, roomId],
+    )
+    await deleteRoomImageFile(image.imagePath)
+
+    response.json({ ok: true })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not delete room image.',
+      code: error.code,
+    })
+  }
+})
+
+app.delete('/api/admin/rooms/:id', requireAdmin, async (request, response) => {
+  const roomId = request.params.id
+
+  if (!isValidRoomId(roomId)) {
+    response.status(400).json({ error: 'Invalid room ID.' })
+    return
+  }
+
+  try {
+    const [[bookingReference]] = await pool.query(
+      'SELECT COUNT(*) AS count FROM booking_rooms WHERE room_id = ?',
+      [roomId],
+    )
+
+    if (Number(bookingReference.count) > 0) {
+      response.status(409).json({
+        error: 'Room has bookings and cannot be deleted. Disable it instead.',
+      })
+      return
+    }
+
+    const [result] = await pool.execute('DELETE FROM rooms WHERE id = ?', [roomId])
+
+    if (result.affectedRows === 0) {
+      response.status(404).json({ error: 'Room not found.' })
+      return
+    }
+
+    response.json({ ok: true })
+  } catch (error) {
+    response.status(500).json({
+      error: 'Could not delete room.',
+      code: error.code,
+    })
   }
 })
 
@@ -2033,11 +2293,93 @@ function getShopifyDraftOrderNote({ bookingId, estimate, payload }) {
   ].filter(Boolean).join('\n')
 }
 
-function validateAdminRoomPayload(payload) {
+function isValidRoomId(roomId) {
+  return typeof roomId === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(roomId)
+}
+
+function getRoomImagesByRoomId(roomImages) {
+  return roomImages.reduce((groups, image) => {
+    return {
+      ...groups,
+      [image.roomId]: [
+        ...(groups[image.roomId] ?? []),
+        {
+          id: image.id ? Number(image.id) : undefined,
+          imagePath: image.imagePath,
+          sortOrder: Number(image.sortOrder ?? 0),
+        },
+      ],
+    }
+  }, {})
+}
+
+function getRoomImageExtension(mimeType) {
+  if (mimeType === 'image/jpeg') {
+    return 'jpg'
+  }
+
+  if (mimeType === 'image/png') {
+    return 'png'
+  }
+
+  if (mimeType === 'image/webp') {
+    return 'webp'
+  }
+
+  return ''
+}
+
+async function saveRoomImage(roomId, mimeType, imageBuffer) {
+  const extension = getRoomImageExtension(mimeType)
+
+  if (!extension || imageBuffer.length === 0 || imageBuffer.length > 5 * 1024 * 1024) {
+    throw new Error('Room image must be a JPG, PNG, or WebP file up to 5 MB.')
+  }
+
+  const fileName = `${roomId}-${Date.now()}-${randomBytes(4).toString('hex')}.${extension}`
+
+  await mkdir(roomUploadsDir, { recursive: true })
+  await writeFile(join(roomUploadsDir, fileName), imageBuffer)
+
+  return `/uploads/rooms/${fileName}`
+}
+
+async function deleteRoomImageFile(imagePath) {
+  if (!imagePath?.startsWith('/uploads/rooms/')) {
+    return
+  }
+
+  try {
+    await unlink(join(roomUploadsDir, basename(imagePath)))
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw error
+    }
+  }
+}
+
+async function saveRoomPriceTiers(connection, roomId, tiers) {
+  await connection.execute('DELETE FROM room_price_tiers WHERE room_id = ?', [roomId])
+  await Promise.all(
+    tiers.map((tier) => (
+      connection.execute(
+        `INSERT INTO room_price_tiers (room_id, min_guests, price_per_night, active)
+         VALUES (?, ?, ?, ?)`,
+        [roomId, Number(tier.minGuests), Number(tier.price), tier.active === false ? 0 : 1],
+      )
+    )),
+  )
+}
+
+function validateAdminRoomPayload(payload, options = {}) {
   const errors = []
 
   if (!payload || typeof payload !== 'object') {
     return ['Room details are required.']
+  }
+
+  if (options.requireId && !isValidRoomId(payload.id?.trim())) {
+    errors.push('Room ID must use lowercase letters, numbers, and hyphens.')
   }
 
   if (!payload.nameEn?.trim()) {

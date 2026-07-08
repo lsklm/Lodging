@@ -136,13 +136,28 @@ function createInitialBooking(rooms) {
   }
 }
 
-function mergeRoomImages(rooms) {
+function resolveAssetUrl(path, apiBaseUrl) {
+  if (!path || path.startsWith('http') || path.startsWith('data:')) {
+    return path
+  }
+
+  return `${apiBaseUrl}${path}`
+}
+
+function mergeRoomImages(rooms, apiBaseUrl) {
   return rooms.map((room) => {
     const defaultRoom = defaultRooms.find((candidate) => candidate.id === room.id)
+    const images = (room.imagePaths ?? [])
+      .map((imagePath) => resolveAssetUrl(imagePath, apiBaseUrl))
+      .filter(Boolean)
+    const roomImages = images.length > 0
+      ? images
+      : [resolveAssetUrl(room.imagePath, apiBaseUrl) || defaultRoom?.image].filter(Boolean)
 
     return {
       ...room,
-      image: defaultRoom?.image,
+      image: roomImages[0],
+      images: roomImages,
     }
   })
 }
@@ -282,7 +297,7 @@ export function useBookingFlow(apiBaseUrl) {
           return
         }
 
-        const mergedRooms = mergeRoomImages(nextConfig.rooms ?? [])
+        const mergedRooms = mergeRoomImages(nextConfig.rooms ?? [], apiBaseUrl)
 
         if (
           mergedRooms.length === 0
