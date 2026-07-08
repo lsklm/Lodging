@@ -117,6 +117,7 @@ export function AvailabilityCalendarModal({
   copy,
   language,
   onClose,
+  onAdminDateSelect,
   onDateSelect,
   isSelectingRangeEnd = false,
   rooms,
@@ -152,8 +153,7 @@ export function AvailabilityCalendarModal({
     }
 
     if (
-      adminMode
-      || !onDateSelect
+      !(onDateSelect || onAdminDateSelect)
       || !isSelectingRangeEnd
       || !selectedRange?.checkIn
       || !hoverDate
@@ -166,7 +166,7 @@ export function AvailabilityCalendarModal({
       checkIn: selectedRange.checkIn,
       checkOut: hoverDate,
     }
-  }, [adminMode, hoverDate, isSelectingRangeEnd, onDateSelect, selectedRange])
+  }, [adminMode, hoverDate, isSelectingRangeEnd, onAdminDateSelect, onDateSelect, selectedRange])
 
   function openNewBooking(date) {
     window.location.href = `/admin/new-booking?checkIn=${date}&checkOut=${addDays(date, 1)}`
@@ -178,18 +178,31 @@ export function AvailabilityCalendarModal({
     }
 
     const bookingRanges = occupiedRanges.filter((range) => range.bookingId)
+    const occupiedRoomIds = new Set(occupiedRanges.map((range) => range.roomId))
+    const hasFreeRooms = occupiedRoomIds.size < effectiveRooms.length
+
+    if (onAdminDateSelect && isSelectingRangeEnd) {
+      onAdminDateSelect(day.date)
+      return
+    }
 
     if (occupiedRanges.length === 0) {
+      if (onAdminDateSelect) {
+        onAdminDateSelect(day.date)
+        return
+      }
+
       openNewBooking(day.date)
       return
     }
 
-    if (bookingRanges.length === 1 && occupiedRanges.length === 1) {
+    if (!onAdminDateSelect && bookingRanges.length === 1 && occupiedRanges.length === 1) {
       window.location.href = `/admin/bookings/${bookingRanges[0].bookingId}/edit`
       return
     }
 
     setSelectedDay({
+      canCreateBooking: hasFreeRooms,
       date: day.date,
       ranges: occupiedRanges,
     })
@@ -317,6 +330,7 @@ export function AvailabilityCalendarModal({
                 language={language}
                 minSelectableDate={minSelectableDate}
                 monthStart={month}
+                canHoverDates={Boolean((!adminMode && onDateSelect) || (adminMode && onAdminDateSelect))}
                 onDateSelect={onDateSelect}
                 ranges={ranges}
                 roomsById={roomsById}
@@ -409,14 +423,24 @@ export function AvailabilityCalendarModal({
                 </Stack>
 
                 <Stack direction={{ base: 'column', sm: 'row' }} gap={3} justify="space-between">
-                  <Button
-                    bg="#0f766e"
-                    borderRadius="xl"
-                    color="white"
-                    onClick={() => openNewBooking(selectedDay.date)}
-                  >
-                    Lisa broneering
-                  </Button>
+                  {selectedDay.canCreateBooking && (
+                    <Button
+                      bg="#0f766e"
+                      borderRadius="xl"
+                      color="white"
+                      onClick={() => {
+                        if (onAdminDateSelect) {
+                          onAdminDateSelect(selectedDay.date)
+                          setSelectedDay(null)
+                          return
+                        }
+
+                        openNewBooking(selectedDay.date)
+                      }}
+                    >
+                      Lisa broneering
+                    </Button>
+                  )}
                   <Button borderRadius="xl" variant="outline" onClick={() => setSelectedDay(null)}>
                     Sulge
                   </Button>
@@ -432,6 +456,7 @@ export function AvailabilityCalendarModal({
 
 function MonthCalendar({
   adminMode,
+  canHoverDates,
   isLoading,
   language,
   minSelectableDate,
@@ -454,7 +479,7 @@ function MonthCalendar({
       <Grid
         gap={1}
         gridTemplateColumns="repeat(7, minmax(0, 1fr))"
-        onMouseLeave={onDateSelect && !adminMode ? () => onDateHover('') : undefined}
+        onMouseLeave={canHoverDates ? () => onDateHover('') : undefined}
       >
         {(weekdayLabels[language] ?? weekdayLabels.et).map((weekday) => (
           <Text color="#5d737b" fontSize="xs" fontWeight="800" key={weekday} textAlign="center">
@@ -503,7 +528,7 @@ function MonthCalendar({
                     : 'Vaba'
               }
               cursor={isActionable ? 'pointer' : isDisabled ? 'not-allowed' : 'default'}
-              onMouseEnter={onDateSelect && !adminMode && day.inMonth && !isDisabled
+              onMouseEnter={canHoverDates && day.inMonth && !isDisabled
                 ? () => onDateHover(day.date)
                 : undefined}
               onClick={isActionable ? () => {

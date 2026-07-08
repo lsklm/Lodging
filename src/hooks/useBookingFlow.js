@@ -16,21 +16,18 @@ import {
 } from '../utils/booking'
 
 const maxSaunaHours = 4
-const smallGroupRoomOrder = ['captains-cabin']
-const largeGroupRoomOrder = ['big-hotel-room', 'captains-cabin']
 const initialGuestCount = 2
 
 function getAutoRoomIdsForGuestCount(rooms, guestCount) {
-  const roomOrder = guestCount <= 2 ? smallGroupRoomOrder : largeGroupRoomOrder
   const selectedRoomIds = []
   let selectedRooms = []
 
-  roomOrder.forEach((roomId) => {
+  rooms.forEach((room) => {
     if (getRoomCapacity(selectedRooms) >= guestCount) {
       return
     }
 
-    selectedRoomIds.push(roomId)
+    selectedRoomIds.push(room.id)
     selectedRooms = getSelectedRooms(rooms, selectedRoomIds)
   })
 
@@ -42,12 +39,12 @@ function normalizeRoomIdsForGuestCount(rooms, guestCount, currentRoomIds) {
   const selectedRoomIds = currentRoomIds.slice(0, maxSelectableRooms)
   let selectedRooms = getSelectedRooms(rooms, selectedRoomIds)
 
-  largeGroupRoomOrder.forEach((roomId) => {
-    if (getRoomCapacity(selectedRooms) >= guestCount || selectedRoomIds.includes(roomId)) {
+  rooms.forEach((room) => {
+    if (getRoomCapacity(selectedRooms) >= guestCount || selectedRoomIds.includes(room.id)) {
       return
     }
 
-    selectedRoomIds.push(roomId)
+    selectedRoomIds.push(room.id)
     selectedRooms = getSelectedRooms(rooms, selectedRoomIds)
   })
 
@@ -58,15 +55,15 @@ function addRoomsForGuestCount(rooms, guestCount, currentRoomIds, minRoomCount =
   const selectedRoomIds = [...currentRoomIds]
   let selectedRooms = getSelectedRooms(rooms, selectedRoomIds)
 
-  largeGroupRoomOrder.forEach((roomId) => {
+  rooms.forEach((room) => {
     const hasEnoughRooms = selectedRoomIds.length >= minRoomCount
     const hasEnoughCapacity = getRoomCapacity(selectedRooms) >= guestCount
 
-    if ((hasEnoughRooms && hasEnoughCapacity) || selectedRoomIds.includes(roomId)) {
+    if ((hasEnoughRooms && hasEnoughCapacity) || selectedRoomIds.includes(room.id)) {
       return
     }
 
-    selectedRoomIds.push(roomId)
+    selectedRoomIds.push(room.id)
     selectedRooms = getSelectedRooms(rooms, selectedRoomIds)
   })
 
@@ -317,7 +314,9 @@ export function useBookingFlow(apiBaseUrl) {
         setBooking((current) => {
           const maxNextGuests = getRoomCapacity(mergedRooms)
           const guests = Math.min(current.guests, maxNextGuests)
-          const roomIds = normalizeRoomIdsForGuestCount(mergedRooms, guests, current.roomIds)
+          const roomIds = roomsTouched
+            ? normalizeRoomIdsForGuestCount(mergedRooms, guests, current.roomIds)
+            : getAutoRoomIdsForGuestCount(mergedRooms, guests)
           const saunaId = nextConfig.saunaOptions.some((option) => option.id === current.saunaId)
             ? current.saunaId
             : 'none'
@@ -335,7 +334,7 @@ export function useBookingFlow(apiBaseUrl) {
               mergedRooms,
               roomIds,
               guests,
-              current.roomGuestCounts,
+              roomsTouched ? current.roomGuestCounts : {},
             ),
             saunaId,
             saunaEvenings: saunaId === 'evening' ? current.saunaEvenings : 0,
@@ -355,7 +354,7 @@ export function useBookingFlow(apiBaseUrl) {
     return () => {
       cancelled = true
     }
-  }, [apiBaseUrl, copy.form.configError])
+  }, [apiBaseUrl, copy.form.configError, roomsTouched])
 
   useEffect(() => {
     let cancelled = false

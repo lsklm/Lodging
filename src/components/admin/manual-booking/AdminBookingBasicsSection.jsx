@@ -1,15 +1,17 @@
 import { Button, Flex, Grid, Heading, Stack } from '@chakra-ui/react'
 import { ui } from '../../../styles/ui'
-import { addDays } from '../../../utils/booking'
+import { formatDisplayDate } from '../../../utils/booking'
 import { AdminCard } from '../shared/AdminCard'
 import { AdminField, AdminInput, AdminSelect } from '../shared/AdminFields'
 import { MobileNumberStepper } from '../../shared/MobileNumberStepper'
 
 export function AdminBookingBasicsSection({
   form,
+  maxGuestCapacity,
   selectedRoomCapacity,
   totalGuests,
   onCalendarOpen,
+  onDateFieldOpen,
   onFormChange,
   onTotalGuestsChange,
 }) {
@@ -35,30 +37,33 @@ export function AdminBookingBasicsSection({
             <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(4, 1fr)' }}>
               <AdminField label="Saabumine" required>
                 <AdminInput
-                  type="date"
-                  value={form.checkIn}
-                  onChange={(event) => onFormChange('checkIn', event.target.value)}
+                  cursor="pointer"
+                  readOnly
+                  type="text"
+                  value={formatDisplayDate(form.checkIn)}
+                  onClick={() => onDateFieldOpen('checkIn')}
                 />
               </AdminField>
               <AdminField label="Lahkumine" required>
                 <AdminInput
-                  min={addDays(form.checkIn, 1)}
-                  type="date"
-                  value={form.checkOut}
-                  onChange={(event) => onFormChange('checkOut', event.target.value)}
+                  cursor="pointer"
+                  readOnly
+                  type="text"
+                  value={formatDisplayDate(form.checkOut)}
+                  onClick={() => onDateFieldOpen('checkOut')}
                 />
               </AdminField>
               <AdminField label="Külalisi kokku">
                 <Flex align="center" gap={2}>
                   <AdminInput
-                    max={selectedRoomCapacity || 1}
+                    max={maxGuestCapacity || selectedRoomCapacity || 1}
                     min={Math.max(form.roomIds.length, 1)}
                     type="number"
                     value={totalGuests}
                     onChange={(event) => onTotalGuestsChange(event.target.value)}
                   />
                   <MobileNumberStepper
-                    max={selectedRoomCapacity || 1}
+                    max={maxGuestCapacity || selectedRoomCapacity || 1}
                     min={Math.max(form.roomIds.length, 1)}
                     value={totalGuests}
                     onChange={onTotalGuestsChange}

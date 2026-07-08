@@ -5,6 +5,7 @@ import { useAdminSave } from '../../../hooks/useAdminSave'
 import {
   addDays,
   getNights,
+  getRoomCapacity,
   getRoomGuestCountsForTotal,
   getSelectedRoomCapacity,
   getTotalGuests,
@@ -100,6 +101,23 @@ function getFormFromBooking(booking) {
   }
 }
 
+function getRoomIdsForGuestCount({ rooms, selectedRoomIds, totalGuests }) {
+  const nextRoomIds = [...selectedRoomIds]
+
+  rooms.forEach((room) => {
+    if (
+      getSelectedRoomCapacity(rooms, nextRoomIds) >= totalGuests
+      || nextRoomIds.includes(room.id)
+    ) {
+      return
+    }
+
+    nextRoomIds.push(room.id)
+  })
+
+  return nextRoomIds
+}
+
 export function AdminManualBooking({ apiBaseUrl, bookingId }) {
   const isEditing = Boolean(bookingId)
   const [form, setForm] = useState(() => (
@@ -111,6 +129,7 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
   const [savedMessage, setSavedMessage] = useState('')
   const [calendarBooking, setCalendarBooking] = useState(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
+  const [calendarDateField, setCalendarDateField] = useState(null)
   const [loadedBookingId, setLoadedBookingId] = useState(null)
   const [isLoadingBooking, setIsLoadingBooking] = useState(false)
 
@@ -213,6 +232,7 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
   }, [apiBaseUrl, authHeader, bookingId, isAuthenticated, isEditing, loadedBookingId, setError])
   const totalGuests = getTotalGuests(form.roomGuestCounts)
   const selectedRoomCapacity = getSelectedRoomCapacity(rooms, form.roomIds)
+  const totalRoomCapacity = getRoomCapacity(rooms)
   const maxSaunaEvenings = Math.max(getNights(form.checkIn, form.checkOut), 1)
 
   function updateForm(key, value) {
@@ -323,17 +343,53 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
       if (current.roomIds.length === 0) {
         return current
       }
+      const roomIds = getRoomIdsForGuestCount({
+        rooms,
+        selectedRoomIds: current.roomIds,
+        totalGuests: Number(value || 1),
+      })
 
       return {
         ...current,
         roomGuestCounts: getRoomGuestCountsForTotal({
           currentCounts: current.roomGuestCounts,
-          roomIds: current.roomIds,
+          roomIds,
           rooms,
           totalGuests: value,
         }),
+        roomIds,
       }
     })
+  }
+
+  function openDateFieldCalendar(field) {
+    setCalendarDateField(field)
+    setCalendarOpen(true)
+  }
+
+  function closeCalendar() {
+    setCalendarDateField(null)
+    setCalendarOpen(false)
+  }
+
+  function selectCalendarDate(date) {
+    if (calendarDateField === 'checkOut') {
+      updateForm('checkOut', date > form.checkIn ? date : addDays(form.checkIn, 1))
+      closeCalendar()
+      return
+    }
+
+    if (calendarDateField === 'checkIn') {
+      setSavedMessage('')
+      setForm((current) => ({
+        ...current,
+        checkIn: date,
+        checkOut: current.checkOut > date ? current.checkOut : addDays(date, 1),
+      }))
+      setCalendarDateField('checkOut')
+    } else {
+      updateForm('checkIn', date)
+    }
   }
 
   async function submitBooking(event) {
@@ -394,9 +450,14 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
 
         <AdminBookingBasicsSection
           form={form}
+          maxGuestCapacity={totalRoomCapacity}
           selectedRoomCapacity={selectedRoomCapacity}
           totalGuests={totalGuests}
-          onCalendarOpen={() => setCalendarOpen(true)}
+          onCalendarOpen={() => {
+            setCalendarDateField(null)
+            setCalendarOpen(true)
+          }}
+          onDateFieldOpen={openDateFieldCalendar}
           onFormChange={updateForm}
           onTotalGuestsChange={updateTotalGuests}
         />
@@ -430,7 +491,10 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
           <AvailabilityCalendarModal
             adminMode
             apiBaseUrl={apiBaseUrl}
-            booking={calendarBooking ?? {
+            booking={calendarDateField ? {
+              checkIn: form.checkIn,
+              checkOut: form.checkOut,
+            } : calendarBooking ?? {
               checkIn: form.checkIn,
               checkOut: form.checkOut,
             }}
@@ -444,9 +508,15 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
                 title: 'Saadavuse kalender',
               },
             }}
+            isSelectingRangeEnd={calendarDateField === 'checkOut'}
             language="et"
             rooms={rooms}
-            onClose={() => setCalendarOpen(false)}
+            selectedRange={{
+              checkIn: form.checkIn,
+              checkOut: form.checkOut,
+            }}
+            onAdminDateSelect={calendarDateField ? selectCalendarDate : undefined}
+            onClose={closeCalendar}
           />
         )}
       </Stack>
