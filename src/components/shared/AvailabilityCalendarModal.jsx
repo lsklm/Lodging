@@ -1,4 +1,4 @@
-import { Box, Button, Grid, Heading, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
+import { Box, Button, Flex, Grid, Heading, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { useEffect, useMemo, useState } from 'react'
 import { addDays, formatDisplayDate, getTodayDate } from '../../utils/booking'
 
@@ -285,22 +285,22 @@ export function AvailabilityCalendarModal({
             </Stack>
           </Grid>
 
-          <Grid gap={3} gridTemplateColumns={{ base: '1fr', md: 'repeat(3, max-content)' }}>
-            <Stack align="center" direction="row" gap={2}>
+          <Flex align="center" columnGap={4} rowGap={2} wrap="wrap">
+            <Stack align="center" direction="row" flexShrink={0} gap={2}>
               <Box bg="#f8fcfc" border="1px solid #dbeeee" borderRadius="full" h="10px" w="10px" />
               <Text color="#4a6570" fontSize="sm" whiteSpace="nowrap">
                 {copy.calendar?.free ?? 'Vaba'}
               </Text>
             </Stack>
             {effectiveRooms.map((room, index) => (
-              <Stack align="center" direction="row" gap={2} key={room.id}>
+              <Stack align="center" direction="row" flexShrink={0} gap={2} key={room.id}>
                 <Box bg={roomColors[index % roomColors.length]} borderRadius="full" h="10px" w="10px" />
                 <Text color="#4a6570" fontSize="sm" whiteSpace="nowrap">
                   {getLegendRoomLabel(room, language)}
                 </Text>
               </Stack>
             ))}
-          </Grid>
+          </Flex>
 
           {error && (
             <Box bg="#fff1f2" borderRadius="2xl" color="#9f1239" p={3}>

@@ -18,7 +18,7 @@ export function AdminBookingRoomsSection({
           <Heading as="h2" color={ui.colors.primaryText} fontSize="xl">
             Toad
           </Heading>
-          <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}>
+          <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(2, 1fr)', xl: 'repeat(3, 1fr)' }}>
             {rooms.map((room) => {
               const selected = form.roomIds.includes(room.id)
 
