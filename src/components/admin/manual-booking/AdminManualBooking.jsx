@@ -44,22 +44,6 @@ function getInitialForm() {
   }
 }
 
-function getInitialFormWithRoom(rooms) {
-  const form = getInitialForm()
-
-  if (rooms.length === 0) {
-    return form
-  }
-
-  return {
-    ...form,
-    roomGuestCounts: {
-      [rooms[0].id]: 1,
-    },
-    roomIds: [rooms[0].id],
-  }
-}
-
 function getInitialFormFromSearch() {
   const form = getInitialForm()
   const searchParams = new URLSearchParams(window.location.search)
@@ -408,14 +392,13 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
         guests: totalGuests,
       },
       method: isEditing ? 'PUT' : 'POST',
-      onSuccess: (result) => {
+      onSuccess: () => {
         if (isEditing) {
-          setSavedMessage(`Broneering #${result.bookingId} salvestatud.`)
+          window.location.href = '/admin'
           return
         }
 
-        setSavedMessage(`Broneering #${result.bookingId} lisatud.`)
-        setForm(getInitialFormWithRoom(rooms))
+        window.location.href = '/admin'
       },
       pathOverride: isEditing ? `/api/admin/bookings/${bookingId}` : undefined,
       reload: false,
@@ -453,10 +436,6 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
           maxGuestCapacity={totalRoomCapacity}
           selectedRoomCapacity={selectedRoomCapacity}
           totalGuests={totalGuests}
-          onCalendarOpen={() => {
-            setCalendarDateField(null)
-            setCalendarOpen(true)
-          }}
           onDateFieldOpen={openDateFieldCalendar}
           onFormChange={updateForm}
           onTotalGuestsChange={updateTotalGuests}
@@ -490,6 +469,7 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
         {calendarOpen && (
           <AvailabilityCalendarModal
             adminMode
+            adminDatePickerOnly={Boolean(calendarDateField)}
             apiBaseUrl={apiBaseUrl}
             booking={calendarDateField ? {
               checkIn: form.checkIn,

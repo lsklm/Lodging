@@ -50,9 +50,12 @@ export function AdminBookingsTable({
                   <Fragment key={booking.id}>
                     <Table.Row
                       aria-expanded={isExpanded}
+                      bg={isExpanded ? '#f0faf9' : 'transparent'}
                       cursor="pointer"
                       role="button"
                       tabIndex={0}
+                      transition="background-color 0.15s ease"
+                      _hover={{ bg: '#e6f5f3' }}
                       onClick={() => onToggleDetails(booking.id)}
                       onKeyDown={(event) => onToggleDetailsKeyDown(event, booking.id)}
                     >

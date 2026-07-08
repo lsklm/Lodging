@@ -1,5 +1,6 @@
 import { Box, Button, Grid, Stack } from '@chakra-ui/react'
 import { ui } from '../../../styles/ui'
+import { formatDisplayDate } from '../../../utils/booking'
 import { AdminCard } from '../shared/AdminCard'
 import { AdminField, AdminInput, AdminSelect } from '../shared/AdminFields'
 import { adminBookingStatusOptions } from './adminBookingsHelpers'
@@ -10,6 +11,7 @@ export function AdminBookingsFilters({
   rooms,
   onApply,
   onClear,
+  onDateFieldOpen,
   onExport,
   onFilterChange,
 }) {
@@ -42,16 +44,22 @@ export function AdminBookingsFilters({
             </AdminField>
             <AdminField label="Alates">
               <AdminInput
-                type="date"
-                value={filters.dateFrom}
-                onChange={(event) => onFilterChange('dateFrom', event.target.value)}
+                cursor="pointer"
+                placeholder="pp.kk.aaaa"
+                readOnly
+                type="text"
+                value={formatDisplayDate(filters.dateFrom)}
+                onClick={() => onDateFieldOpen('dateFrom')}
               />
             </AdminField>
             <AdminField label="Kuni">
               <AdminInput
-                type="date"
-                value={filters.dateTo}
-                onChange={(event) => onFilterChange('dateTo', event.target.value)}
+                cursor="pointer"
+                placeholder="pp.kk.aaaa"
+                readOnly
+                type="text"
+                value={formatDisplayDate(filters.dateTo)}
+                onClick={() => onDateFieldOpen('dateTo')}
               />
             </AdminField>
           </Grid>

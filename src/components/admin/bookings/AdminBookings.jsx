@@ -18,6 +18,19 @@ import { AdminDeleteBookingModal } from './AdminDeleteBookingModal'
 import { AdminLoginCard } from '../shared/AdminLoginCard'
 import { AdminPageShell } from '../shared/AdminPageShell'
 import { AvailabilityCalendarModal } from '../../shared/AvailabilityCalendarModal'
+import { addDays, getTodayDate } from '../../../utils/booking'
+
+function getFilterCalendarRange(filters) {
+  const checkIn = filters.dateFrom || getTodayDate()
+  const checkOut = filters.dateTo && filters.dateTo > checkIn
+    ? filters.dateTo
+    : addDays(checkIn, 1)
+
+  return {
+    checkIn,
+    checkOut,
+  }
+}
 
 export function AdminBookings({ apiBaseUrl }) {
   const [filters, setFilters] = useState(getInitialAdminBookingFilters)
@@ -27,6 +40,7 @@ export function AdminBookings({ apiBaseUrl }) {
   const [bookings, setBookings] = useState([])
   const [rooms, setRooms] = useState([])
   const [calendarOpen, setCalendarOpen] = useState(false)
+  const [calendarDateField, setCalendarDateField] = useState(null)
   const [expandedBookingIds, setExpandedBookingIds] = useState([])
   const [bookingToDelete, setBookingToDelete] = useState(null)
   const [deletingBookingId, setDeletingBookingId] = useState(null)
@@ -42,6 +56,7 @@ export function AdminBookings({ apiBaseUrl }) {
     setBookings([])
     setRooms([])
     setCalendarOpen(false)
+    setCalendarDateField(null)
     setExpandedBookingIds([])
   }, [])
 
@@ -62,6 +77,38 @@ export function AdminBookings({ apiBaseUrl }) {
     setFilters(emptyAdminBookingFilters)
     updateAdminBookingsUrl(emptyAdminBookingFilters)
     setBookingsPath(getAdminBookingsPath(emptyAdminBookingFilters))
+  }
+
+  function openAvailabilityCalendar() {
+    setCalendarDateField(null)
+    setCalendarOpen(true)
+  }
+
+  function openFilterDateCalendar(field) {
+    setCalendarDateField(field)
+    setCalendarOpen(true)
+  }
+
+  function closeCalendar() {
+    setCalendarDateField(null)
+    setCalendarOpen(false)
+  }
+
+  function selectFilterCalendarDate(date) {
+    if (calendarDateField === 'dateTo') {
+      updateFilter('dateTo', date > filters.dateFrom ? date : addDays(filters.dateFrom || getTodayDate(), 1))
+      closeCalendar()
+      return
+    }
+
+    if (calendarDateField === 'dateFrom') {
+      setFilters((current) => ({
+        ...current,
+        dateFrom: date,
+        dateTo: current.dateTo > date ? current.dateTo : addDays(date, 1),
+      }))
+      setCalendarDateField('dateTo')
+    }
   }
 
   const admin = useAdminResource({
@@ -165,7 +212,7 @@ export function AdminBookings({ apiBaseUrl }) {
       <Stack gap={4}>
         <AdminAlert>{admin.error}</AdminAlert>
 
-        <AdminBookingsActions onCalendarOpen={() => setCalendarOpen(true)} />
+        <AdminBookingsActions onCalendarOpen={openAvailabilityCalendar} />
 
         <AdminBookingsFilters
           filters={filters}
@@ -173,6 +220,7 @@ export function AdminBookings({ apiBaseUrl }) {
           rooms={rooms}
           onApply={applyFilters}
           onClear={clearFilters}
+          onDateFieldOpen={openFilterDateCalendar}
           onExport={exportCsv}
           onFilterChange={updateFilter}
         />
@@ -195,8 +243,9 @@ export function AdminBookings({ apiBaseUrl }) {
       {calendarOpen && (
         <AvailabilityCalendarModal
           adminMode
+          adminDatePickerOnly={Boolean(calendarDateField)}
           apiBaseUrl={apiBaseUrl}
-          booking={getCalendarBookingRange(bookings)}
+          booking={calendarDateField ? getFilterCalendarRange(filters) : getCalendarBookingRange(bookings)}
           copy={{
             calendar: {
               button: 'Saadavuse kalender',
@@ -207,9 +256,12 @@ export function AdminBookings({ apiBaseUrl }) {
               title: 'Saadavuse kalender',
             },
           }}
+          isSelectingRangeEnd={calendarDateField === 'dateTo'}
           language="et"
           rooms={rooms}
-          onClose={() => setCalendarOpen(false)}
+          selectedRange={calendarDateField ? getFilterCalendarRange(filters) : undefined}
+          onAdminDateSelect={calendarDateField ? selectFilterCalendarDate : undefined}
+          onClose={closeCalendar}
         />
       )}
     </AdminPageShell>

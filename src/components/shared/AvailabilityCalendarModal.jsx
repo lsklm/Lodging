@@ -112,6 +112,7 @@ function getRangeLabel(range, room, language) {
 
 export function AvailabilityCalendarModal({
   adminMode = false,
+  adminDatePickerOnly = false,
   apiBaseUrl,
   booking,
   copy,
@@ -180,6 +181,11 @@ export function AvailabilityCalendarModal({
     const bookingRanges = occupiedRanges.filter((range) => range.bookingId)
     const occupiedRoomIds = new Set(occupiedRanges.map((range) => range.roomId))
     const hasFreeRooms = occupiedRoomIds.size < effectiveRooms.length
+
+    if (onAdminDateSelect && adminDatePickerOnly) {
+      onAdminDateSelect(day.date)
+      return
+    }
 
     if (onAdminDateSelect && isSelectingRangeEnd) {
       onAdminDateSelect(day.date)
@@ -327,6 +333,7 @@ export function AvailabilityCalendarModal({
                 key={month}
                 isLoading={isLoading}
                 adminMode={adminMode}
+                adminDatePickerOnly={adminDatePickerOnly}
                 language={language}
                 minSelectableDate={minSelectableDate}
                 monthStart={month}
@@ -456,6 +463,7 @@ export function AvailabilityCalendarModal({
 
 function MonthCalendar({
   adminMode,
+  adminDatePickerOnly,
   canHoverDates,
   isLoading,
   language,
@@ -521,6 +529,8 @@ function MonthCalendar({
               title={
                 !day.inMonth
                   ? undefined
+                  : adminMode && adminDatePickerOnly
+                    ? 'Vali kuupäev'
                   : adminMode && occupiedRanges.length === 0
                   ? 'Lisa broneering'
                   : occupiedRooms.length

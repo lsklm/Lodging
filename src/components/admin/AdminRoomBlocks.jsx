@@ -4,7 +4,8 @@ import { useAdminResource } from '../../hooks/useAdminResource'
 import { useAdminSave } from '../../hooks/useAdminSave'
 import { ui } from '../../styles/ui'
 import { formatAdminDate } from '../../utils/adminFormatting'
-import { addDays, getTodayDate } from '../../utils/booking'
+import { addDays, formatDisplayDate, getTodayDate } from '../../utils/booking'
+import { AvailabilityCalendarModal } from '../shared/AvailabilityCalendarModal'
 import { AdminAlert } from './shared/AdminAlert'
 import { AdminCard } from './shared/AdminCard'
 import { AdminField, AdminInput, AdminSelect } from './shared/AdminFields'
@@ -27,6 +28,8 @@ export function AdminRoomBlocks({ apiBaseUrl }) {
   const [blocks, setBlocks] = useState([])
   const [rooms, setRooms] = useState([])
   const [form, setForm] = useState(getInitialForm)
+  const [calendarDateField, setCalendarDateField] = useState(null)
+  const [calendarOpen, setCalendarOpen] = useState(false)
   const [savedMessage, setSavedMessage] = useState('')
   const [deletingBlockId, setDeletingBlockId] = useState(null)
 
@@ -78,6 +81,34 @@ export function AdminRoomBlocks({ apiBaseUrl }) {
         [key]: value,
       }
     })
+  }
+
+  function openDateFieldCalendar(field) {
+    setCalendarDateField(field)
+    setCalendarOpen(true)
+  }
+
+  function closeCalendar() {
+    setCalendarDateField(null)
+    setCalendarOpen(false)
+  }
+
+  function selectCalendarDate(date) {
+    if (calendarDateField === 'endDate') {
+      updateForm('endDate', date > form.startDate ? date : addDays(form.startDate, 1))
+      closeCalendar()
+      return
+    }
+
+    if (calendarDateField === 'startDate') {
+      setSavedMessage('')
+      setForm((current) => ({
+        ...current,
+        endDate: current.endDate > date ? current.endDate : addDays(date, 1),
+        startDate: date,
+      }))
+      setCalendarDateField('endDate')
+    }
   }
 
   async function submitBlock(event) {
@@ -153,17 +184,20 @@ export function AdminRoomBlocks({ apiBaseUrl }) {
                 </AdminField>
                 <AdminField label="Algus" required>
                   <AdminInput
-                    type="date"
-                    value={form.startDate}
-                    onChange={(event) => updateForm('startDate', event.target.value)}
+                    cursor="pointer"
+                    readOnly
+                    type="text"
+                    value={formatDisplayDate(form.startDate)}
+                    onClick={() => openDateFieldCalendar('startDate')}
                   />
                 </AdminField>
                 <AdminField label="Lõpp" required>
                   <AdminInput
-                    min={addDays(form.startDate, 1)}
-                    type="date"
-                    value={form.endDate}
-                    onChange={(event) => updateForm('endDate', event.target.value)}
+                    cursor="pointer"
+                    readOnly
+                    type="text"
+                    value={formatDisplayDate(form.endDate)}
+                    onClick={() => openDateFieldCalendar('endDate')}
                   />
                 </AdminField>
                 <AdminField label="Põhjus">
@@ -241,6 +275,34 @@ export function AdminRoomBlocks({ apiBaseUrl }) {
             </Box>
           )}
         </AdminCard>
+        {calendarOpen && (
+          <AvailabilityCalendarModal
+            adminMode
+            apiBaseUrl={apiBaseUrl}
+            booking={{
+              checkIn: form.startDate,
+              checkOut: form.endDate,
+            }}
+            copy={{
+              calendar: {
+                close: 'Sulge',
+                free: 'Vaba',
+                next: 'Järgmine',
+                previous: 'Eelmine',
+                title: 'Saadavuse kalender',
+              },
+            }}
+            isSelectingRangeEnd={calendarDateField === 'endDate'}
+            language="et"
+            rooms={rooms}
+            selectedRange={{
+              checkIn: form.startDate,
+              checkOut: form.endDate,
+            }}
+            onAdminDateSelect={selectCalendarDate}
+            onClose={closeCalendar}
+          />
+        )}
       </Stack>
     </AdminPageShell>
   )
