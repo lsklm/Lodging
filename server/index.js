@@ -12,6 +12,7 @@ import { createPublicConfigRoutes } from './routes/publicConfigRoutes.js'
 import { createShopifyRoutes } from './routes/shopifyRoutes.js'
 import { pool } from './db.js'
 import { logger } from './logger.js'
+import packageJson from '../package.json' with { type: 'json' }
 
 const app = express()
 const port = Number(process.env.PORT ?? 3000)
@@ -67,6 +68,16 @@ app.get('/api/health', async (_request, response) => {
       code: error.code,
     })
   }
+})
+
+app.get('/api/version', (_request, response) => {
+  response.json({
+    app: packageJson.name,
+    build: process.env.DEPLOY_VERSION || null,
+    deployedAt: process.env.DEPLOYED_AT || null,
+    environment: process.env.APP_ENV || process.env.NODE_ENV || 'development',
+    version: packageJson.version,
+  })
 })
 
 app.post('/api/admin/login', async (request, response) => {

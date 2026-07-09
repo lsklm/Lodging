@@ -41,6 +41,13 @@ async function runSmokeTest() {
     assert(result.ok === true, 'Health check did not return ok=true.')
   })
 
+  await runStep('version', async () => {
+    const result = await requestJson('/api/version')
+
+    assert(result.app === 'lodging', 'Version endpoint returned an unexpected app name.')
+    assert(typeof result.version === 'string', 'Version endpoint must include version.')
+  })
+
   await runStep('config', async () => {
     const result = await requestJson('/api/config')
 

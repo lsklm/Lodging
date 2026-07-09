@@ -209,6 +209,7 @@ Check production health:
 
 ```bash
 curl https://hotel.keri.ee/api/health
+curl https://hotel.keri.ee/api/version
 curl https://hotel.keri.ee/api/config
 ```
 
@@ -229,5 +230,6 @@ SMOKE_ADMIN_USER=admin SMOKE_ADMIN_PASSWORD=... npm run smoke:prod
 - Do not commit real `.env` files or secrets.
 - Keep `dist/` out of commits unless intentionally deploying static output from Git.
 - Before deploying code changes, run `npm run lint`, `npm run build`, and `node --check` for changed server modules.
+- `/api/version` reports the package name/version and optional `APP_ENV`, `DEPLOY_VERSION`, and `DEPLOYED_AT` environment values.
 - Backend logs are JSON lines written to stdout/stderr for PM2. They include operational metadata and request IDs but should not include customer contact details. Responses include an `X-Request-ID` header; pass the same header in a request to reuse a known ID.
 - Back up MariaDB before applying schema changes in production.
