@@ -27,9 +27,10 @@ src/utils/                        Date, formatting, auth, and booking helpers
 src/styles/                       Shared UI style constants
 src/assets/                       Local room and hero images
 server/                           Express API and backend logic
-server/index.js                   API server setup and remaining booking routes
-server/routes/                    Route modules for admin rooms, admin settings, and Shopify
+server/index.js                   API server setup, middleware, health, and route mounting
+server/routes/                    Route modules for public config/availability, bookings, admin rooms/settings, and Shopify
 server/auth.js                    Admin authentication/session helpers
+server/bookings.js                Shared booking creation and hold-expiry logic
 server/roomImages.js              Room image upload/delete helpers
 server/siteContent.js             Site content mapping and validation
 server/pricing.js                 Booking validation, pricing, availability helpers
@@ -186,6 +187,18 @@ Check production health:
 ```bash
 curl https://hotel.keri.ee/api/health
 curl https://hotel.keri.ee/api/config
+```
+
+Run production smoke checks:
+
+```bash
+npm run smoke:prod
+```
+
+To include admin login and booking-list checks, pass credentials through environment variables:
+
+```bash
+SMOKE_ADMIN_USER=admin SMOKE_ADMIN_PASSWORD=... npm run smoke:prod
 ```
 
 ## Operational Notes
