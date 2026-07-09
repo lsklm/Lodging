@@ -1,6 +1,7 @@
 import express from 'express'
 import { createBooking } from '../bookings.js'
 import { pool } from '../db.js'
+import { logger } from '../logger.js'
 import { validateBookingPayload } from '../pricing.js'
 import { createShopifyDraftOrder } from './shopifyRoutes.js'
 
@@ -37,12 +38,29 @@ router.post('/api/bookings', async (request, response) => {
       ],
     )
 
+    logger.info('Public booking created with Shopify draft order', {
+      bookingId: result.bookingId,
+      checkIn: payload.checkIn,
+      checkOut: payload.checkOut,
+      guests: payload.guests,
+      roomIds: payload.roomIds,
+      total: result.estimate.total,
+    })
+
     response.status(201).json({
       bookingId: result.bookingId,
       estimate: result.estimate,
       paymentUrl: shopifyDraftOrder.invoiceUrl,
     })
   } catch (error) {
+    logger.error('Could not create public booking', {
+      checkIn: payload.checkIn,
+      checkOut: payload.checkOut,
+      error,
+      guests: payload.guests,
+      request,
+      roomIds: payload.roomIds,
+    })
     response.status(400).json({ error: error.message })
   }
 })

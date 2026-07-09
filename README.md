@@ -206,4 +206,5 @@ SMOKE_ADMIN_USER=admin SMOKE_ADMIN_PASSWORD=... npm run smoke:prod
 - Do not commit real `.env` files or secrets.
 - Keep `dist/` out of commits unless intentionally deploying static output from Git.
 - Before deploying code changes, run `npm run lint`, `npm run build`, and `node --check` for changed server modules.
+- Backend logs are JSON lines written to stdout/stderr for PM2. They include operational metadata but should not include customer contact details.
 - Back up MariaDB before applying schema changes in production.

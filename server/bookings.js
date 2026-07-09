@@ -1,4 +1,5 @@
 import { pool } from './db.js'
+import { logger } from './logger.js'
 import { calculateBooking } from './pricing.js'
 import { deleteShopifyDraftOrder } from './routes/shopifyRoutes.js'
 
@@ -41,6 +42,13 @@ export async function expireBookingHolds(connection = pool) {
         draftOrderId: booking.shopifyDraftOrderId,
       })),
   )
+
+  if (expiredBookings.length > 0) {
+    logger.info('Expired booking holds', {
+      bookingIds: expiredBookings.map((booking) => booking.id),
+      count: expiredBookings.length,
+    })
+  }
 }
 
 export async function createBooking({ payload, status }) {
@@ -109,6 +117,15 @@ export async function createBooking({ payload, status }) {
     )
 
     await connection.commit()
+
+    logger.info('Booking created', {
+      bookingId: bookingResult.insertId,
+      checkIn: payload.checkIn,
+      checkOut: payload.checkOut,
+      guests: payload.guests,
+      status,
+      total: estimate.total,
+    })
 
     return {
       bookingId: bookingResult.insertId,

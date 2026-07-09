@@ -1,5 +1,6 @@
 import express from 'express'
 import { pool } from '../db.js'
+import { logger } from '../logger.js'
 import { getRoomImagesByRoomId } from '../roomImages.js'
 import { getSiteContent } from '../siteContent.js'
 
@@ -137,6 +138,10 @@ router.get('/api/config', async (_request, response) => {
       siteContent: getSiteContent(siteContentRows),
     })
   } catch (error) {
+    logger.error('Could not load booking configuration', {
+      error,
+      request: _request,
+    })
     response.status(503).json({
       error: 'Could not load booking configuration.',
       code: error.code,

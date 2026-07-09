@@ -2,6 +2,7 @@ import express from 'express'
 import { createHmac, randomBytes } from 'node:crypto'
 import { stringify } from 'node:querystring'
 import { pool } from '../db.js'
+import { logger } from '../logger.js'
 import { sendBookingConfirmation } from '../mail.js'
 import { getNights } from '../pricing.js'
 import { safeCompare } from '../auth.js'
@@ -163,6 +164,11 @@ router.post('/api/shopify/webhooks/orders-paid', async (request, response) => {
     )
 
     if (result.affectedRows === 0) {
+      logger.warn('Shopify paid webhook did not update a booking', {
+        bookingId,
+        draftOrderId,
+        shopifyOrderId,
+      })
       response.status(200).send('Booking already updated or not found.')
       return
     }
@@ -180,13 +186,28 @@ router.post('/api/shopify/webhooks/orders-paid', async (request, response) => {
           )
         }
       } catch (emailError) {
-        console.error(`Booking ${paidBooking.id} confirmation email failed`, emailError)
+        logger.error('Booking confirmation email failed after Shopify payment', {
+          bookingId: paidBooking.id,
+          error: emailError,
+        })
       }
     }
 
+    logger.info('Shopify paid webhook confirmed booking', {
+      bookingId: paidBooking?.id ?? bookingId,
+      draftOrderId,
+      shopifyOrderId,
+    })
+
     response.status(200).send('OK')
   } catch (error) {
-    console.error('Shopify paid webhook failed', error)
+    logger.error('Shopify paid webhook failed', {
+      bookingId,
+      draftOrderId,
+      error,
+      request,
+      shopifyOrderId,
+    })
     response.status(500).send('Webhook processing failed.')
   }
 })
@@ -451,13 +472,26 @@ export async function deleteShopifyDraftOrder({ bookingId, draftOrderId }) {
     if (!response.ok && response.status !== 404) {
       const result = await response.json().catch(() => ({}))
 
-      console.error(`Could not delete Shopify draft order for booking ${bookingId}:`, result)
+      logger.warn('Could not delete Shopify draft order', {
+        bookingId,
+        draftOrderId,
+        result,
+        status: response.status,
+      })
       return false
     }
 
+    logger.info('Deleted Shopify draft order', {
+      bookingId,
+      draftOrderId,
+    })
     return true
   } catch (error) {
-    console.error(`Could not delete Shopify draft order for booking ${bookingId}:`, error)
+    logger.error('Could not delete Shopify draft order', {
+      bookingId,
+      draftOrderId,
+      error,
+    })
     return false
   }
 }

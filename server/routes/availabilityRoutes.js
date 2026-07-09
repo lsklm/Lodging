@@ -1,6 +1,7 @@
 import express from 'express'
 import { expireBookingHolds } from '../bookings.js'
 import { pool } from '../db.js'
+import { logger } from '../logger.js'
 import { activeBookingStatusCondition, getNights } from '../pricing.js'
 
 export function createAvailabilityRoutes() {
@@ -57,6 +58,12 @@ router.get('/api/availability', async (request, response) => {
       })),
     })
   } catch (error) {
+    logger.error('Could not load availability', {
+      checkIn,
+      checkOut,
+      error,
+      request,
+    })
     response.status(503).json({
       error: 'Could not load availability.',
       code: error.code,
@@ -125,6 +132,12 @@ router.get('/api/calendar', async (request, response) => {
       rooms,
     })
   } catch (error) {
+    logger.error('Could not load calendar availability', {
+      end,
+      error,
+      request,
+      start,
+    })
     response.status(503).json({
       error: 'Could not load calendar availability.',
       code: error.code,

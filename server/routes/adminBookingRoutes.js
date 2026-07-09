@@ -2,6 +2,7 @@ import express from 'express'
 import { requireAdmin } from '../auth.js'
 import { bookingStatuses, createBooking, expireBookingHolds, getHoldExpiresAt } from '../bookings.js'
 import { pool } from '../db.js'
+import { logger } from '../logger.js'
 import { activeBookingStatusCondition, calculateBooking, validateBookingPayload } from '../pricing.js'
 
 export function createAdminBookingRoutes() {
@@ -78,6 +79,10 @@ router.get('/api/admin/bookings', requireAdmin, async (request, response) => {
       rooms,
     })
   } catch (error) {
+    logger.error('Could not load admin bookings', {
+      error,
+      request,
+    })
     response.status(500).json({
       error: 'Could not load bookings.',
       code: error.code,
@@ -148,6 +153,10 @@ router.get('/api/admin/bookings.csv', requireAdmin, async (request, response) =>
       .setHeader('Content-Disposition', 'attachment; filename="keri-bookings.csv"')
       .send(getBookingsCsv({ bookings, roomRows }))
   } catch (error) {
+    logger.error('Could not export admin bookings CSV', {
+      error,
+      request,
+    })
     response.status(500).json({
       error: 'Could not export bookings.',
       code: error.code,
@@ -173,6 +182,11 @@ router.get('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
 
     response.json({ booking })
   } catch (error) {
+    logger.error('Could not load admin booking', {
+      bookingId,
+      error,
+      request,
+    })
     response.status(500).json({
       error: 'Could not load booking.',
       code: error.code,
@@ -255,8 +269,14 @@ router.delete('/api/admin/bookings/:id', requireAdmin, async (request, response)
       return
     }
 
+    logger.info('Admin booking deleted', { bookingId })
     response.json({ ok: true })
   } catch (error) {
+    logger.error('Could not delete admin booking', {
+      bookingId,
+      error,
+      request,
+    })
     response.status(500).json({
       error: 'Could not delete booking.',
       code: error.code,
@@ -359,6 +379,15 @@ router.put('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
 
     await connection.commit()
 
+    logger.info('Admin booking updated', {
+      bookingId,
+      checkIn: payload.checkIn,
+      checkOut: payload.checkOut,
+      guests: payload.guests,
+      status,
+      total: estimate.total,
+    })
+
     response.json({
       bookingId,
       estimate: {
@@ -371,6 +400,15 @@ router.put('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
     })
   } catch (error) {
     await connection.rollback()
+    logger.error('Could not update admin booking', {
+      bookingId,
+      checkIn: payload.checkIn,
+      checkOut: payload.checkOut,
+      error,
+      guests: payload.guests,
+      request,
+      status,
+    })
     response.status(400).json({ error: error.message })
   } finally {
     connection.release()
@@ -389,12 +427,29 @@ router.post('/api/admin/bookings', requireAdmin, async (request, response) => {
   try {
     const result = await createBooking({ payload, status: payload.status ?? 'confirmed' })
 
+    logger.info('Admin booking created', {
+      bookingId: result.bookingId,
+      checkIn: payload.checkIn,
+      checkOut: payload.checkOut,
+      guests: payload.guests,
+      status: payload.status ?? 'confirmed',
+      total: result.estimate.total,
+    })
+
     response.status(201).json({
       bookingId: result.bookingId,
       emailSent: false,
       estimate: result.estimate,
     })
   } catch (error) {
+    logger.error('Could not create admin booking', {
+      checkIn: payload.checkIn,
+      checkOut: payload.checkOut,
+      error,
+      guests: payload.guests,
+      request,
+      status: payload.status ?? 'confirmed',
+    })
     response.status(400).json({ error: error.message })
   }
 })

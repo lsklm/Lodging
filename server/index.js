@@ -10,6 +10,7 @@ import { createPublicBookingRoutes } from './routes/publicBookingRoutes.js'
 import { createPublicConfigRoutes } from './routes/publicConfigRoutes.js'
 import { createShopifyRoutes } from './routes/shopifyRoutes.js'
 import { pool } from './db.js'
+import { logger } from './logger.js'
 
 const app = express()
 const port = Number(process.env.PORT ?? 3000)
@@ -105,5 +106,5 @@ app.use((_request, response) => {
 })
 
 app.listen(port, () => {
-  console.log(`Booking API listening on port ${port}`)
+  logger.info('Booking API listening', { port })
 })
