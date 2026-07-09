@@ -1,4 +1,5 @@
 import express from 'express'
+import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createAdminSessionToken, safeCompare } from './auth.js'
@@ -20,6 +21,16 @@ const indexHtmlPath = join(publicDir, 'index.html')
 const roomUploadsDir = join(publicDir, 'uploads', 'rooms')
 
 app.set('trust proxy', true)
+app.use((request, response, next) => {
+  const incomingRequestId = request.get('x-request-id')
+  const requestId = typeof incomingRequestId === 'string' && incomingRequestId.trim()
+    ? incomingRequestId.trim().slice(0, 120)
+    : randomUUID()
+
+  request.requestId = requestId
+  response.setHeader('X-Request-ID', requestId)
+  next()
+})
 app.use('/api/shopify/webhooks', express.raw({ type: 'application/json' }))
 app.use(express.json({ limit: '8mb' }))
 app.use((request, response, next) => {

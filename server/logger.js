@@ -20,6 +20,7 @@ function serializeRequest(request) {
     ip: request.ip,
     method: request.method,
     path: request.originalUrl || request.url,
+    requestId: request.requestId,
   }
 }
 

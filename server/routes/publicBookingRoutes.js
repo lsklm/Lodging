@@ -43,6 +43,7 @@ router.post('/api/bookings', async (request, response) => {
       checkIn: payload.checkIn,
       checkOut: payload.checkOut,
       guests: payload.guests,
+      request,
       roomIds: payload.roomIds,
       total: result.estimate.total,
     })

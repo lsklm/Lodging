@@ -167,6 +167,7 @@ router.post('/api/shopify/webhooks/orders-paid', async (request, response) => {
       logger.warn('Shopify paid webhook did not update a booking', {
         bookingId,
         draftOrderId,
+        request,
         shopifyOrderId,
       })
       response.status(200).send('Booking already updated or not found.')
@@ -196,6 +197,7 @@ router.post('/api/shopify/webhooks/orders-paid', async (request, response) => {
     logger.info('Shopify paid webhook confirmed booking', {
       bookingId: paidBooking?.id ?? bookingId,
       draftOrderId,
+      request,
       shopifyOrderId,
     })
 

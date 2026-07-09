@@ -269,7 +269,7 @@ router.delete('/api/admin/bookings/:id', requireAdmin, async (request, response)
       return
     }
 
-    logger.info('Admin booking deleted', { bookingId })
+    logger.info('Admin booking deleted', { bookingId, request })
     response.json({ ok: true })
   } catch (error) {
     logger.error('Could not delete admin booking', {
@@ -384,6 +384,7 @@ router.put('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
       checkIn: payload.checkIn,
       checkOut: payload.checkOut,
       guests: payload.guests,
+      request,
       status,
       total: estimate.total,
     })
@@ -432,6 +433,7 @@ router.post('/api/admin/bookings', requireAdmin, async (request, response) => {
       checkIn: payload.checkIn,
       checkOut: payload.checkOut,
       guests: payload.guests,
+      request,
       status: payload.status ?? 'confirmed',
       total: result.estimate.total,
     })

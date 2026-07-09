@@ -122,6 +122,29 @@ mysql -h DB_HOST -u DB_USER -p DB_NAME < server/schema.sql
 
 Apply migrations in filename order from `server/migrations/`. Keep migrations committed and do not edit old migration files after they have been applied to production.
 
+### Backup and Restore
+
+Create a production backup before migrations or larger admin/backend changes:
+
+```bash
+mkdir -p backups
+mysqldump -h DB_HOST -u DB_USER -p --single-transaction --routines --triggers DB_NAME > backups/keri-hotel-$(date +%Y-%m-%d-%H%M).sql
+```
+
+Using the current Zone database values, the command shape is:
+
+```bash
+mysqldump -h d17256.mysql.zonevs.eu -u d17256_siim -p --single-transaction --routines --triggers d17256_hotel > backups/keri-hotel-$(date +%Y-%m-%d-%H%M).sql
+```
+
+Restore a dump into a local or staging database only after confirming the target database:
+
+```bash
+mysql -h DB_HOST -u DB_USER -p DB_NAME < backups/keri-hotel-YYYY-MM-DD-HHMM.sql
+```
+
+Database dumps can contain customer data. Keep `backups/` out of git, store dumps securely, and delete old local copies when they are no longer needed.
+
 ## Admin
 
 Admin pages live under `/admin`. Authentication uses:
@@ -206,5 +229,5 @@ SMOKE_ADMIN_USER=admin SMOKE_ADMIN_PASSWORD=... npm run smoke:prod
 - Do not commit real `.env` files or secrets.
 - Keep `dist/` out of commits unless intentionally deploying static output from Git.
 - Before deploying code changes, run `npm run lint`, `npm run build`, and `node --check` for changed server modules.
-- Backend logs are JSON lines written to stdout/stderr for PM2. They include operational metadata but should not include customer contact details.
+- Backend logs are JSON lines written to stdout/stderr for PM2. They include operational metadata and request IDs but should not include customer contact details. Responses include an `X-Request-ID` header; pass the same header in a request to reuse a known ID.
 - Back up MariaDB before applying schema changes in production.
