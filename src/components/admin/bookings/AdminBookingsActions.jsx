@@ -28,7 +28,7 @@ export function AdminBookingsActions({ onCalendarOpen }) {
           transform: 'translateY(-1px)',
         }}
       >
-        <a href="/admin/blocks">Lisa kinnipanek</a>
+        <a href="/admin/blocks">Kinnipanekud</a>
       </Button>
       <Box display={{ base: 'none', sm: 'block' }} />
       <Button

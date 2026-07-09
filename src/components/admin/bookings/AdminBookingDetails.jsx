@@ -20,6 +20,9 @@ function getConfirmationText(booking) {
 }
 
 export function AdminBookingDetails({ booking }) {
+  const hasSauna = booking.saunaId !== 'none' && booking.saunaEvenings > 0
+  const hasTransport = booking.transportId !== 'none'
+
   return (
     <Grid
       gap={6}
@@ -42,29 +45,33 @@ export function AdminBookingDetails({ booking }) {
         </Stack>
       </Stack>
 
-      <Stack gap={3}>
-        <Heading color={ui.colors.primaryText} fontSize="md">
-          Saun
-        </Heading>
-        <Stack gap={1}>
-          <Text>{getAdminSaunaText(booking)}</Text>
-          <Text color={ui.colors.text} fontWeight="900">
-            Kokku: {booking.saunaTotal} EUR
-          </Text>
+      {hasSauna && (
+        <Stack gap={3}>
+          <Heading color={ui.colors.primaryText} fontSize="md">
+            Saun
+          </Heading>
+          <Stack gap={1}>
+            <Text>{getAdminSaunaText(booking)}</Text>
+            <Text color={ui.colors.text} fontWeight="900">
+              Kokku: {booking.saunaTotal} EUR
+            </Text>
+          </Stack>
         </Stack>
-      </Stack>
+      )}
 
-      <Stack gap={3}>
-        <Heading color={ui.colors.primaryText} fontSize="md">
-          Transport
-        </Heading>
-        <Stack gap={1}>
-          <Text>{getAdminTransportName(booking.transportId) ?? '-'}</Text>
-          <Text color={ui.colors.text} fontWeight="900">
-            Kokku: {booking.transportTotal} EUR
-          </Text>
+      {hasTransport && (
+        <Stack gap={3}>
+          <Heading color={ui.colors.primaryText} fontSize="md">
+            Transport
+          </Heading>
+          <Stack gap={1}>
+            <Text>{getAdminTransportName(booking.transportId)}</Text>
+            <Text color={ui.colors.text} fontWeight="900">
+              Kokku: {booking.transportTotal} EUR
+            </Text>
+          </Stack>
         </Stack>
-      </Stack>
+      )}
 
       <Stack gap={3}>
         <Heading color={ui.colors.primaryText} fontSize="md">
