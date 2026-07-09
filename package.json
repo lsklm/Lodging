@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "deploy": "npm run build && bash scripts/deploy-all.sh",
+    "deploy:frontend": "npm run build && bash scripts/deploy-frontend.sh",
+    "deploy:server": "bash scripts/deploy-server.sh",
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",

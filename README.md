@@ -149,9 +149,22 @@ Build locally:
 npm run build
 ```
 
-Upload frontend assets and backend files as needed. After the server split, backend deployments must include both top-level `server/*.js` files and `server/routes/`.
+Use the deploy scripts for normal uploads:
 
-Example upload to Zone:
+```bash
+npm run deploy
+```
+
+Frontend-only and backend-only deploys are also available:
+
+```bash
+npm run deploy:frontend
+npm run deploy:server
+```
+
+After the server split, backend deployments must include both top-level `server/*.js` files and `server/routes/`. The scripts handle that.
+
+Equivalent manual upload to Zone:
 
 ```bash
 scp -r server/*.js server/routes virt17836@217.146.69.13:/data05/virt17836/domeenid/www.keri.ee/hotel/server/

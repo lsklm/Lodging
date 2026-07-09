@@ -1,40 +1,51 @@
-import { AdminBookings } from './components/admin/bookings/AdminBookings'
-import { AdminContent } from './components/admin/AdminContent'
-import { AdminManualBooking } from './components/admin/manual-booking/AdminManualBooking'
-import { AdminRoomBlocks } from './components/admin/AdminRoomBlocks'
-import { AdminRooms } from './components/admin/AdminRooms'
-import { AdminServices } from './components/admin/AdminServices'
+import { Suspense } from 'react'
+import {
+  AdminBookings,
+  AdminContent,
+  AdminManualBooking,
+  AdminRoomBlocks,
+  AdminRooms,
+  AdminServices,
+} from './adminRouteComponents'
+
+function renderAdminPage(page) {
+  return (
+    <Suspense fallback={<div />}>
+      {page}
+    </Suspense>
+  )
+}
 
 const adminRoutes = [
   {
     match: (pathname) => pathname.match(/^\/admin\/bookings\/(\d+)\/edit$/),
-    render: ({ apiBaseUrl, match }) => (
+    render: ({ apiBaseUrl, match }) => renderAdminPage(
       <AdminManualBooking apiBaseUrl={apiBaseUrl} bookingId={Number(match[1])} />
     ),
   },
   {
     match: (pathname) => pathname.startsWith('/admin/new-booking'),
-    render: ({ apiBaseUrl }) => <AdminManualBooking apiBaseUrl={apiBaseUrl} />,
+    render: ({ apiBaseUrl }) => renderAdminPage(<AdminManualBooking apiBaseUrl={apiBaseUrl} />),
   },
   {
     match: (pathname) => pathname.startsWith('/admin/content'),
-    render: ({ apiBaseUrl }) => <AdminContent apiBaseUrl={apiBaseUrl} />,
+    render: ({ apiBaseUrl }) => renderAdminPage(<AdminContent apiBaseUrl={apiBaseUrl} />),
   },
   {
     match: (pathname) => pathname.startsWith('/admin/services'),
-    render: ({ apiBaseUrl }) => <AdminServices apiBaseUrl={apiBaseUrl} />,
+    render: ({ apiBaseUrl }) => renderAdminPage(<AdminServices apiBaseUrl={apiBaseUrl} />),
   },
   {
     match: (pathname) => pathname.startsWith('/admin/blocks'),
-    render: ({ apiBaseUrl }) => <AdminRoomBlocks apiBaseUrl={apiBaseUrl} />,
+    render: ({ apiBaseUrl }) => renderAdminPage(<AdminRoomBlocks apiBaseUrl={apiBaseUrl} />),
   },
   {
     match: (pathname) => pathname.startsWith('/admin/rooms'),
-    render: ({ apiBaseUrl }) => <AdminRooms apiBaseUrl={apiBaseUrl} />,
+    render: ({ apiBaseUrl }) => renderAdminPage(<AdminRooms apiBaseUrl={apiBaseUrl} />),
   },
   {
     match: (pathname) => pathname.startsWith('/admin'),
-    render: ({ apiBaseUrl }) => <AdminBookings apiBaseUrl={apiBaseUrl} />,
+    render: ({ apiBaseUrl }) => renderAdminPage(<AdminBookings apiBaseUrl={apiBaseUrl} />),
   },
 ]
 

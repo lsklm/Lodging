@@ -87,4 +87,4 @@ Pull requests should include a brief description, screenshots for visual changes
 
 ## Deployment Notes
 
-Deploy `dist/` for frontend assets. The backend runs from `server/index.js` under PM2, requires `server/.env`, and must be uploaded with `server/routes/`. Apply SQL migrations from `server/migrations/` in filename order and keep `schema.sql` as the base install schema.
+Deploy with `npm run deploy` for full uploads, `npm run deploy:frontend` for frontend-only changes, and `npm run deploy:server` for backend-only changes. The backend runs from `server/index.js` under PM2, requires `server/.env`, and must be uploaded with `server/routes/`. Apply SQL migrations from `server/migrations/` in filename order and keep `schema.sql` as the base install schema.
