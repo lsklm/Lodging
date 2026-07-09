@@ -62,8 +62,8 @@ export function updateAdminBookingsUrl(filters) {
   window.history.replaceState(null, '', `/admin${query ? `?${query}` : ''}`)
 }
 
-export function getAdminRoomName(roomId) {
-  return adminBookingsCopy.rooms.items[roomId]?.name ?? roomId
+export function getAdminRoomName(room) {
+  return room.roomNameEt ?? adminBookingsCopy.rooms.items[room.roomId]?.name ?? room.roomId
 }
 
 export function getAdminTransportName(transportId) {

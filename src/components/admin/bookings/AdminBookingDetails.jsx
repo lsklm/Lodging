@@ -33,7 +33,7 @@ export function AdminBookingDetails({ booking }) {
         <Stack gap={1}>
           {booking.rooms.map((room) => (
             <Text key={room.roomId}>
-              {getAdminRoomName(room.roomId)} ({room.guests} {getAdminGuestUnit(room.guests)}) - {room.nightlyPrice} EUR / öö
+              {getAdminRoomName(room)} ({room.guests} {getAdminGuestUnit(room.guests)}) - {room.nightlyPrice} EUR / öö
             </Text>
           ))}
           <Text color={ui.colors.text} fontWeight="900">

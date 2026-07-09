@@ -59,13 +59,15 @@ router.get('/api/admin/bookings', requireAdmin, async (request, response) => {
       const placeholders = bookingIds.map(() => '?').join(', ')
       ;[roomRows] = await pool.query(
         `SELECT
-          booking_id AS bookingId,
-          room_id AS roomId,
-          guests,
-          nightly_price AS nightlyPrice
+          booking_rooms.booking_id AS bookingId,
+          booking_rooms.room_id AS roomId,
+          rooms.name_et AS roomNameEt,
+          booking_rooms.guests,
+          booking_rooms.nightly_price AS nightlyPrice
          FROM booking_rooms
-         WHERE booking_id IN (${placeholders})
-         ORDER BY booking_id DESC, room_id`,
+         INNER JOIN rooms ON rooms.id = booking_rooms.room_id
+         WHERE booking_rooms.booking_id IN (${placeholders})
+         ORDER BY booking_rooms.booking_id DESC, rooms.sort_order, rooms.id`,
         bookingIds,
       )
     }
@@ -512,13 +514,15 @@ async function getAdminBooking(bookingId) {
 
   const [roomRows] = await pool.query(
     `SELECT
-      booking_id AS bookingId,
-      room_id AS roomId,
-      guests,
-      nightly_price AS nightlyPrice
+      booking_rooms.booking_id AS bookingId,
+      booking_rooms.room_id AS roomId,
+      rooms.name_et AS roomNameEt,
+      booking_rooms.guests,
+      booking_rooms.nightly_price AS nightlyPrice
      FROM booking_rooms
-     WHERE booking_id = ?
-     ORDER BY room_id`,
+     INNER JOIN rooms ON rooms.id = booking_rooms.room_id
+     WHERE booking_rooms.booking_id = ?
+     ORDER BY rooms.sort_order, rooms.id`,
     [bookingId],
   )
 
@@ -539,6 +543,7 @@ function formatAdminBooking(booking, roomRows) {
       .filter((room) => room.bookingId === booking.id)
       .map((room) => ({
         roomId: room.roomId,
+        roomNameEt: room.roomNameEt,
         guests: Number(room.guests),
         nightlyPrice: Number(room.nightlyPrice),
       })),
