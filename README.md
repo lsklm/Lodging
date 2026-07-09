@@ -27,7 +27,11 @@ src/utils/                        Date, formatting, auth, and booking helpers
 src/styles/                       Shared UI style constants
 src/assets/                       Local room and hero images
 server/                           Express API and backend logic
-server/index.js                   Main API server
+server/index.js                   API server setup and remaining booking routes
+server/routes/                    Route modules for admin rooms, admin settings, and Shopify
+server/auth.js                    Admin authentication/session helpers
+server/roomImages.js              Room image upload/delete helpers
+server/siteContent.js             Site content mapping and validation
 server/pricing.js                 Booking validation, pricing, availability helpers
 server/mail.js                    Email notification templates
 server/schema.sql                 Base database schema
@@ -145,7 +149,16 @@ Build locally:
 npm run build
 ```
 
-Upload `dist/`, `server/`, `package.json`, and `package-lock.json` to the server as needed. On Zone, run the backend with PM2 and proxy the subdomain to the configured Node port.
+Upload frontend assets and backend files as needed. After the server split, backend deployments must include both top-level `server/*.js` files and `server/routes/`.
+
+Example upload to Zone:
+
+```bash
+scp -r server/*.js server/routes virt17836@217.146.69.13:/data05/virt17836/domeenid/www.keri.ee/hotel/server/
+scp -r dist/* virt17836@217.146.69.13:/data05/virt17836/domeenid/www.keri.ee/hotel/
+```
+
+On Zone, run the backend with PM2 and proxy the subdomain to the configured Node port.
 
 Room photos are uploaded at runtime to `uploads/rooms/`. Keep this directory writable by the Node process and do not overwrite it when deploying new builds.
 
@@ -159,11 +172,12 @@ Check production health:
 
 ```bash
 curl https://hotel.keri.ee/api/health
+curl https://hotel.keri.ee/api/config
 ```
 
 ## Operational Notes
 
 - Do not commit real `.env` files or secrets.
 - Keep `dist/` out of commits unless intentionally deploying static output from Git.
-- Before deploying code changes, run `npm run lint` and `npm run build`.
+- Before deploying code changes, run `npm run lint`, `npm run build`, and `node --check` for changed server modules.
 - Back up MariaDB before applying schema changes in production.
