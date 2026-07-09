@@ -1,17 +1,29 @@
 import { Grid, Heading, Stack, Text } from '@chakra-ui/react'
 import { ui } from '../../../styles/ui'
-import { getAdminGuestUnit } from '../../../utils/adminFormatting'
+import {
+  formatAdminCreatedDate,
+  getAdminGuestUnit,
+} from '../../../utils/adminFormatting'
+import { AdminPaymentStatusBadge } from '../shared/AdminStatusBadge'
 import {
   getAdminRoomName,
   getAdminSaunaText,
   getAdminTransportName,
 } from './adminBookingsHelpers'
 
+function getConfirmationText(booking) {
+  if (!booking.confirmationSentAt) {
+    return 'Kinnituskiri saatmata'
+  }
+
+  return `Kinnituskiri saadetud: ${formatAdminCreatedDate(booking.confirmationSentAt)}`
+}
+
 export function AdminBookingDetails({ booking }) {
   return (
     <Grid
       gap={6}
-      gridTemplateColumns={{ base: '1fr', lg: 'repeat(3, 1fr)' }}
+      gridTemplateColumns={{ base: '1fr', lg: 'repeat(4, 1fr)' }}
       p={5}
     >
       <Stack gap={3}>
@@ -50,6 +62,24 @@ export function AdminBookingDetails({ booking }) {
           <Text>{getAdminTransportName(booking.transportId) ?? '-'}</Text>
           <Text color={ui.colors.text} fontWeight="900">
             Kokku: {booking.transportTotal} EUR
+          </Text>
+        </Stack>
+      </Stack>
+
+      <Stack gap={3}>
+        <Heading color={ui.colors.primaryText} fontSize="md">
+          Makse
+        </Heading>
+        <Stack align="flex-start" gap={2}>
+          <AdminPaymentStatusBadge paymentStatus={booking.paymentStatus ?? 'none'} />
+          {booking.holdExpiresAt && (
+            <Text>
+              Makse broneering aegub: {formatAdminCreatedDate(booking.holdExpiresAt)}
+            </Text>
+          )}
+          <Text>{getConfirmationText(booking)}</Text>
+          <Text color={ui.colors.text} fontWeight="900">
+            Kokku: {booking.totalPrice} {booking.currency}
           </Text>
         </Stack>
       </Stack>

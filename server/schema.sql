@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   customer_email VARCHAR(255) NULL,
   customer_phone VARCHAR(80) NULL,
   customer_message TEXT NULL,
-  status ENUM('pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'expired') NOT NULL DEFAULT 'pending',
+  status ENUM('pending', 'confirmed', 'cancelled', 'expired') NOT NULL DEFAULT 'pending',
   payment_status ENUM('none', 'pending', 'paid', 'failed', 'refunded') NOT NULL DEFAULT 'none',
   hold_expires_at TIMESTAMP NULL,
   shopify_draft_order_id VARCHAR(128) NULL,

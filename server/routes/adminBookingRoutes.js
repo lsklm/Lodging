@@ -1,6 +1,12 @@
 import express from 'express'
 import { requireAdmin } from '../auth.js'
-import { bookingStatuses, createBooking, expireBookingHolds, getHoldExpiresAt } from '../bookings.js'
+import {
+  bookingStatuses,
+  createBooking,
+  expireBookingHolds,
+  getHoldExpiresAt,
+  paymentStatuses,
+} from '../bookings.js'
 import { pool } from '../db.js'
 import { logger } from '../logger.js'
 import { activeBookingStatusCondition, calculateBooking, validateBookingPayload } from '../pricing.js'
@@ -289,6 +295,7 @@ router.put('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
   const payload = request.body
   const errors = validateBookingPayload(payload)
   const status = payload.status ?? 'confirmed'
+  const paymentStatus = payload.paymentStatus ?? 'none'
 
   if (!Number.isInteger(bookingId) || bookingId < 1) {
     response.status(400).json({ error: 'Invalid booking ID.' })
@@ -302,6 +309,11 @@ router.put('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
 
   if (!bookingStatuses.includes(status)) {
     response.status(400).json({ error: 'Invalid booking status.' })
+    return
+  }
+
+  if (!paymentStatuses.includes(paymentStatus)) {
+    response.status(400).json({ error: 'Invalid payment status.' })
     return
   }
 
@@ -342,7 +354,8 @@ router.put('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
            customer_phone = ?,
            customer_message = ?,
            hold_expires_at = ?,
-           status = ?
+           status = ?,
+           payment_status = ?
        WHERE id = ?`,
       [
         payload.checkIn,
@@ -360,8 +373,9 @@ router.put('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
         customer.email ?? null,
         customer.phone ?? null,
         customer.message ?? null,
-        getHoldExpiresAt(status),
+        getHoldExpiresAt({ paymentStatus, status }),
         status,
+        paymentStatus,
         bookingId,
       ],
     )
@@ -386,6 +400,7 @@ router.put('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
       guests: payload.guests,
       request,
       status,
+      paymentStatus,
       total: estimate.total,
     })
 
@@ -409,6 +424,7 @@ router.put('/api/admin/bookings/:id', requireAdmin, async (request, response) =>
       guests: payload.guests,
       request,
       status,
+      paymentStatus,
     })
     response.status(400).json({ error: error.message })
   } finally {

@@ -13,13 +13,11 @@ export const adminBookingStatusOptions = [
   { label: 'Kõik olekud', value: '' },
   { label: 'Kinnitatud', value: 'confirmed' },
   { label: 'Ootel', value: 'pending' },
-  { label: 'Makse ootel', value: 'payment_pending' },
-  { label: 'Makstud', value: 'paid' },
   { label: 'Tühistatud', value: 'cancelled' },
   { label: 'Aegunud', value: 'expired' },
 ]
 
-const blockingBookingStatuses = ['pending', 'payment_pending', 'paid', 'confirmed']
+const blockingBookingStatuses = ['pending', 'confirmed']
 
 export function getInitialAdminBookingFilters() {
   const searchParams = new URLSearchParams(window.location.search)

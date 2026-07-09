@@ -18,7 +18,13 @@ router.post('/api/bookings', async (request, response) => {
   }
 
   try {
-    const result = await createBooking({ payload, status: 'payment_pending' })
+    const result = await createBooking({
+      payload: {
+        ...payload,
+        paymentStatus: 'pending',
+      },
+      status: 'pending',
+    })
     const shopifyDraftOrder = await createShopifyDraftOrder({
       bookingId: result.bookingId,
       estimate: result.rawEstimate,

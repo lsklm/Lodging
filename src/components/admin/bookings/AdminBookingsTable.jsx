@@ -9,9 +9,17 @@ import { AdminCard } from '../shared/AdminCard'
 import { AdminBookingDetails } from './AdminBookingDetails'
 import { adminBookingsCopy } from './adminBookingsHelpers'
 import { EditIcon, EyeIcon, TrashIcon } from '../shared/AdminIcons'
-import { AdminStatusBadge } from '../shared/AdminStatusBadge'
+import { AdminPaymentStatusBadge, AdminStatusBadge } from '../shared/AdminStatusBadge'
 
 const copy = adminBookingsCopy
+
+function shouldShowPaymentBadge(booking) {
+  if (!booking.paymentStatus || booking.paymentStatus === 'none') {
+    return false
+  }
+
+  return true
+}
 
 export function AdminBookingsTable({
   bookings,
@@ -60,9 +68,12 @@ export function AdminBookingsTable({
                       onKeyDown={(event) => onToggleDetailsKeyDown(event, booking.id)}
                     >
                       <Table.Cell verticalAlign="middle">
-                        <Stack align="center" direction="row" gap={2}>
+                        <Stack align="center" direction="row" gap={2} whiteSpace="nowrap">
                           <Text fontWeight="900">#{booking.id}</Text>
                           <AdminStatusBadge status={booking.status} />
+                          {shouldShowPaymentBadge(booking) && (
+                            <AdminPaymentStatusBadge paymentStatus={booking.paymentStatus} />
+                          )}
                         </Stack>
                       </Table.Cell>
                       <Table.Cell maxW="220px" verticalAlign="middle">

@@ -3,13 +3,14 @@ import { logger } from './logger.js'
 import { calculateBooking } from './pricing.js'
 import { deleteShopifyDraftOrder } from './routes/shopifyRoutes.js'
 
-export const bookingStatuses = ['pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'expired']
+export const bookingStatuses = ['pending', 'confirmed', 'cancelled', 'expired']
+export const paymentStatuses = ['none', 'pending', 'paid', 'failed', 'refunded']
 
 const holdMinutes = Number(process.env.BOOKING_HOLD_MINUTES ?? 15)
 const normalizedHoldMinutes = Number.isFinite(holdMinutes) && holdMinutes > 0 ? holdMinutes : 15
 
-export function getHoldExpiresAt(status) {
-  if (status !== 'payment_pending') {
+export function getHoldExpiresAt({ paymentStatus, status }) {
+  if (paymentStatus !== 'pending' || ['cancelled', 'expired'].includes(status)) {
     return null
   }
 
@@ -20,7 +21,7 @@ export async function expireBookingHolds(connection = pool) {
   const [expiredBookings] = await connection.execute(
     `SELECT id, shopify_draft_order_id AS shopifyDraftOrderId
      FROM bookings
-     WHERE status = 'payment_pending'
+     WHERE payment_status = 'pending'
        AND hold_expires_at IS NOT NULL
        AND hold_expires_at <= UTC_TIMESTAMP()`,
   )
@@ -28,8 +29,8 @@ export async function expireBookingHolds(connection = pool) {
   await connection.execute(
     `UPDATE bookings
      SET status = 'expired',
-         payment_status = IF(payment_status = 'pending', 'failed', payment_status)
-     WHERE status = 'payment_pending'
+         payment_status = 'failed'
+     WHERE payment_status = 'pending'
        AND hold_expires_at IS NOT NULL
        AND hold_expires_at <= UTC_TIMESTAMP()`,
   )
@@ -54,6 +55,12 @@ export async function expireBookingHolds(connection = pool) {
 export async function createBooking({ payload, status }) {
   if (!bookingStatuses.includes(status)) {
     throw new Error('Invalid booking status.')
+  }
+
+  const paymentStatus = payload.paymentStatus ?? 'none'
+
+  if (!paymentStatuses.includes(paymentStatus)) {
+    throw new Error('Invalid payment status.')
   }
 
   const connection = await pool.getConnection()
@@ -82,9 +89,10 @@ export async function createBooking({ payload, status }) {
         customer_phone,
         customer_message,
         hold_expires_at,
-        status
+        status,
+        payment_status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         payload.checkIn,
         payload.checkOut,
@@ -101,8 +109,9 @@ export async function createBooking({ payload, status }) {
         customer.email ?? null,
         customer.phone ?? null,
         customer.message ?? null,
-        getHoldExpiresAt(status),
+        getHoldExpiresAt({ paymentStatus, status }),
         status,
+        paymentStatus,
       ],
     )
 

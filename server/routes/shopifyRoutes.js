@@ -154,12 +154,12 @@ router.post('/api/shopify/webhooks/orders-paid', async (request, response) => {
 
     const [result] = await pool.execute(
       `UPDATE bookings
-       SET status = 'paid',
+       SET status = 'confirmed',
            payment_status = 'paid',
            hold_expires_at = NULL,
            shopify_order_id = ?
        WHERE (${whereParts.join(' OR ')})
-         AND status IN ('payment_pending', 'pending', 'confirmed')`,
+         AND status IN ('pending', 'confirmed')`,
       [shopifyOrderId, ...params],
     )
 

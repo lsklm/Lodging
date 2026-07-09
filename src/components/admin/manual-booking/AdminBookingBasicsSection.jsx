@@ -21,7 +21,7 @@ export function AdminBookingBasicsSection({
           <Heading as="h2" color={ui.colors.primaryText} fontSize="xl">
             Põhiandmed
           </Heading>
-          <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(4, 1fr)' }}>
+          <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: 'repeat(2, 1fr)', xl: 'repeat(5, 1fr)' }}>
             <AdminField label="Saabumine" required>
               <AdminInput
                 cursor="pointer"
@@ -61,10 +61,20 @@ export function AdminBookingBasicsSection({
               <AdminSelect value={form.status} onChange={(event) => onFormChange('status', event.target.value)}>
                 <option value="confirmed">Kinnitatud</option>
                 <option value="pending">Ootel</option>
-                <option value="payment_pending">Makse ootel</option>
-                <option value="paid">Makstud</option>
                 <option value="cancelled">Tühistatud</option>
                 <option value="expired">Aegunud</option>
+              </AdminSelect>
+            </AdminField>
+            <AdminField label="Makse staatus">
+              <AdminSelect
+                value={form.paymentStatus}
+                onChange={(event) => onFormChange('paymentStatus', event.target.value)}
+              >
+                <option value="none">Makset pole</option>
+                <option value="pending">Makse pooleli</option>
+                <option value="paid">Makstud</option>
+                <option value="failed">Makse ebaõnnestus</option>
+                <option value="refunded">Tagastatud</option>
               </AdminSelect>
             </AdminField>
           </Grid>

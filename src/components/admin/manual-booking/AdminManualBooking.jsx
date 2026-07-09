@@ -36,6 +36,7 @@ function getInitialForm() {
     },
     roomGuestCounts: {},
     roomIds: [],
+    paymentStatus: 'none',
     saunaEvenings: 0,
     saunaHours: 0,
     saunaId: 'none',
@@ -63,6 +64,18 @@ function getInitialFormFromSearch() {
   }
 }
 
+function getBookingStatusForForm(status) {
+  if (status === 'paid') {
+    return 'confirmed'
+  }
+
+  if (status === 'payment_pending') {
+    return 'pending'
+  }
+
+  return status ?? 'confirmed'
+}
+
 function getFormFromBooking(booking) {
   return {
     checkIn: booking.checkIn,
@@ -77,10 +90,11 @@ function getFormFromBooking(booking) {
       booking.rooms.map((room) => [room.roomId, Number(room.guests)]),
     ),
     roomIds: booking.rooms.map((room) => room.roomId),
+    paymentStatus: booking.paymentStatus ?? 'none',
     saunaEvenings: Number(booking.saunaEvenings ?? 0),
     saunaHours: Number(booking.saunaHours ?? 0),
     saunaId: booking.saunaId ?? 'none',
-    status: booking.status ?? 'confirmed',
+    status: getBookingStatusForForm(booking.status),
     transportId: booking.transportId ?? 'none',
   }
 }

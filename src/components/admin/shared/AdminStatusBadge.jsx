@@ -17,20 +17,38 @@ const statusStyles = {
     color: '#374151',
     label: 'Aegunud',
   },
+  pending: {
+    bg: '#fef3c7',
+    color: '#92400e',
+    label: 'Ootel',
+  },
+}
+
+const paymentStatusStyles = {
+  failed: {
+    bg: '#fee2e2',
+    color: '#991b1b',
+    label: 'Makse ebaõnnestus',
+  },
+  none: {
+    bg: '#f3f4f6',
+    color: '#4b5563',
+    label: 'Makset pole',
+  },
   paid: {
     bg: ui.colors.primary,
     color: 'white',
     label: 'Makstud',
   },
-  payment_pending: {
+  pending: {
     bg: '#dbeafe',
     color: '#1e40af',
-    label: 'Makse ootel',
+    label: 'Makse pooleli',
   },
-  pending: {
-    bg: '#fef3c7',
-    color: '#92400e',
-    label: 'Ootel',
+  refunded: {
+    bg: '#ede9fe',
+    color: '#5b21b6',
+    label: 'Tagastatud',
   },
 }
 
@@ -39,6 +57,28 @@ export function AdminStatusBadge({ status }) {
     bg: '#e5e7eb',
     color: '#374151',
     label: status,
+  }
+
+  return (
+    <Badge
+      bg={statusStyle.bg}
+      borderRadius={ui.radii.pill}
+      color={statusStyle.color}
+      px={2}
+      py={0.5}
+      variant="solid"
+      whiteSpace="nowrap"
+    >
+      {statusStyle.label}
+    </Badge>
+  )
+}
+
+export function AdminPaymentStatusBadge({ paymentStatus }) {
+  const statusStyle = paymentStatusStyles[paymentStatus] ?? {
+    bg: '#e5e7eb',
+    color: '#374151',
+    label: paymentStatus,
   }
 
   return (

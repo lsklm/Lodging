@@ -1,9 +1,10 @@
-export const blockingStatuses = ['pending', 'payment_pending', 'paid', 'confirmed']
+export const blockingStatuses = ['pending', 'confirmed']
 export const activeBookingStatusCondition = `(
-  bookings.status IN ('pending', 'paid', 'confirmed')
-  OR (
-    bookings.status = 'payment_pending'
-    AND (bookings.hold_expires_at IS NULL OR bookings.hold_expires_at > UTC_TIMESTAMP())
+  bookings.status IN ('pending', 'confirmed')
+  AND (
+    bookings.payment_status <> 'pending'
+    OR bookings.hold_expires_at IS NULL
+    OR bookings.hold_expires_at > UTC_TIMESTAMP()
   )
 )`
 const maxSaunaHours = 4

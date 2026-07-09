@@ -9,6 +9,10 @@ export function formatAdminDate(value) {
 }
 
 export function formatAdminCreatedDate(value) {
+  if (!value) {
+    return '-'
+  }
+
   return new Intl.DateTimeFormat('et-EE', {
     day: '2-digit',
     hour: '2-digit',
