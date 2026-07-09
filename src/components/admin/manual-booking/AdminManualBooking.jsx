@@ -494,12 +494,12 @@ export function AdminManualBooking({ apiBaseUrl, bookingId }) {
             }}
             copy={{
               calendar: {
-                button: 'Saadavuse kalender',
+                button: 'Kalender',
                 close: 'Sulge',
                 free: 'Vaba',
                 next: 'Järgmine',
                 previous: 'Eelmine',
-                title: 'Saadavuse kalender',
+                title: 'Kalender',
               },
             }}
             isSelectingRangeEnd={calendarDateField === 'checkOut'}

@@ -19,8 +19,8 @@ export function AdminBookingsFilters({
     <AdminCard>
       <AdminCard.Body>
         <Stack as="form" gap={4} onSubmit={onApply}>
-          <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1.4fr repeat(4, 1fr)' }}>
-            <AdminField label="Otsi">
+          <Grid gap={4} gridTemplateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: '1.4fr repeat(4, 1fr)' }}>
+            <AdminField gridColumn={{ base: '1 / -1', md: 'auto' }} label="Otsi">
               <AdminInput
                 placeholder="Klient, e-post, telefon või #"
                 value={filters.search}

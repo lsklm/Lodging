@@ -442,6 +442,7 @@ export function AdminRooms({ apiBaseUrl }) {
                       <Grid
                         alignItems="center"
                         as="button"
+                        className="plain-clickable"
                         cursor="pointer"
                         gap={4}
                         gridTemplateColumns={{ base: '1fr', md: '1fr auto' }}
@@ -499,251 +500,264 @@ export function AdminRooms({ apiBaseUrl }) {
 
                       {expandedRoomIds.includes(room.localId) && (
                         <>
-                      <Grid gap={5} gridTemplateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) 190px' }}>
-                        <Stack gap={3}>
-                          <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
-                            Nimed ja kirjeldused
-                          </Heading>
-                          {room.isNew && (
-                            <Text color={ui.colors.mutedText} fontSize="sm">
-                              ID luuakse automaatselt nime järgi: {getRoomIdFromName(room) || '-'}
-                            </Text>
-                          )}
-                          <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }}>
-                            <AdminField label="Eestikeelne nimi" required>
-                              <AdminInput
-                                value={room.nameEt}
-                                onChange={(event) => updateRoom(room.localId, 'nameEt', event.target.value)}
-                              />
-                            </AdminField>
-                            <AdminField label="Ingliskeelne nimi" required>
-                              <AdminInput
-                                value={room.nameEn}
-                                onChange={(event) => updateRoom(room.localId, 'nameEn', event.target.value)}
-                              />
-                            </AdminField>
-                          </Grid>
-                          <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }}>
-                            <AdminField label="Eestikeelne kirjeldus">
-                              <AdminTextarea
-                                maxLength={255}
-                                rows={3}
-                                value={room.descriptionEt}
-                                onChange={(event) => updateRoom(room.localId, 'descriptionEt', event.target.value)}
-                              />
-                            </AdminField>
-                            <AdminField label="Ingliskeelne kirjeldus">
-                              <AdminTextarea
-                                maxLength={255}
-                                rows={3}
-                                value={room.descriptionEn}
-                                onChange={(event) => updateRoom(room.localId, 'descriptionEn', event.target.value)}
-                              />
-                            </AdminField>
-                          </Grid>
-                        </Stack>
-                        <Stack gap={2}>
-                          <Text color={ui.colors.primaryText} fontSize="sm" fontWeight="700">
-                            Toa fotod
-                          </Text>
-                          <Grid gap={2} gridTemplateColumns="repeat(2, minmax(0, 1fr))">
-                            {room.images.map((image) => (
-                              <Box key={image.localId} position="relative">
-                                <Box
-                                  aria-label="Muuda toa fotot"
-                                  as="button"
-                                  bg={ui.colors.primaryLight}
-                                  bgImage={`url(${image.previewUrl})`}
-                                  bgPosition="center"
-                                  bgSize="cover"
-                                  border={`1px solid ${ui.colors.border}`}
-                                  borderRadius={ui.radii.card}
-                                  cursor="pointer"
-                                  h="86px"
-                                  type="button"
-                                  w="100%"
-                                  onClick={() => handleRoomImageClick(room, image)}
-                                />
-                                {photoActionRoomId === `${room.localId}:${image.localId}` && (
-                                  <>
-                                    <Box
-                                      inset={0}
-                                      position="fixed"
-                                      zIndex={1}
-                                      onClick={() => setPhotoActionRoomId(null)}
+                          <Grid gap={6} gridTemplateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) minmax(260px, 340px)' }}>
+                            <Stack gap={8}>
+                              <Stack gap={3}>
+                                <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
+                                  Nimed ja kirjeldused
+                                </Heading>
+                                {room.isNew && (
+                                  <Text color={ui.colors.mutedText} fontSize="sm">
+                                    ID luuakse automaatselt nime järgi: {getRoomIdFromName(room) || '-'}
+                                  </Text>
+                                )}
+                                <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }}>
+                                  <AdminField label="Eestikeelne nimi" required>
+                                    <AdminInput
+                                      value={room.nameEt}
+                                      onChange={(event) => updateRoom(room.localId, 'nameEt', event.target.value)}
                                     />
-                                    <Stack
-                                      bg="white"
-                                      border={`1px solid ${ui.colors.border}`}
-                                      borderRadius={ui.radii.card}
-                                      boxShadow="0 14px 30px rgba(16, 42, 51, 0.14)"
-                                      gap={2}
-                                      p={2}
-                                      position="absolute"
-                                      right={1}
-                                      top={1}
-                                      zIndex={2}
-                                      onClick={(event) => event.stopPropagation()}
+                                  </AdminField>
+                                  <AdminField label="Ingliskeelne nimi" required>
+                                    <AdminInput
+                                      value={room.nameEn}
+                                      onChange={(event) => updateRoom(room.localId, 'nameEn', event.target.value)}
+                                    />
+                                  </AdminField>
+                                </Grid>
+                                <Grid gap={4} gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }}>
+                                  <AdminField label="Eestikeelne kirjeldus">
+                                    <AdminTextarea
+                                      maxLength={255}
+                                      rows={3}
+                                      value={room.descriptionEt}
+                                      onChange={(event) => updateRoom(room.localId, 'descriptionEt', event.target.value)}
+                                    />
+                                  </AdminField>
+                                  <AdminField label="Ingliskeelne kirjeldus">
+                                    <AdminTextarea
+                                      maxLength={255}
+                                      rows={3}
+                                      value={room.descriptionEn}
+                                      onChange={(event) => updateRoom(room.localId, 'descriptionEn', event.target.value)}
+                                    />
+                                  </AdminField>
+                                </Grid>
+                              </Stack>
+
+                              <Grid gap={8} gridTemplateColumns={{ base: '1fr', xl: '1fr 1fr' }}>
+                                <Stack gap={3}>
+                                  <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
+                                    Seaded
+                                  </Heading>
+                                  <Grid
+                                    alignItems="end"
+                                    gap={{ base: 3, md: 4 }}
+                                    gridTemplateColumns={{ base: '78px 70px', md: '94px 88px' }}
+                                  >
+                                    <AdminField label="Külalisi max" labelWhiteSpace="nowrap" required>
+                                      <AdminInput
+                                        min="1"
+                                        type="number"
+                                        value={room.sleeps}
+                                        onChange={(event) => updateRoom(room.localId, 'sleeps', event.target.value)}
+                                      />
+                                    </AdminField>
+                                    <AdminField label="Järjekord" labelWhiteSpace="nowrap" required>
+                                      <AdminInput
+                                        min="0"
+                                        type="number"
+                                        value={room.sortOrder}
+                                        onChange={(event) => updateRoom(room.localId, 'sortOrder', event.target.value)}
+                                      />
+                                    </AdminField>
+                                  </Grid>
+                                  <AdminField label="Hinnastamine" labelWhiteSpace="nowrap" maxW="220px">
+                                    <AdminSelect
+                                      value={room.priceUnit}
+                                      onChange={(event) => updateRoom(room.localId, 'priceUnit', event.target.value)}
                                     >
+                                      <option value="guest">Külaliste arvu järgi</option>
+                                      <option value="room">Kogu tuba</option>
+                                    </AdminSelect>
+                                  </AdminField>
+                                </Stack>
+
+                                <Stack gap={3}>
+                                  <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
+                                    Hinnad
+                                  </Heading>
+                                  {room.priceUnit === 'room' ? (
+                                    <AdminField label="Toa hind / öö" maxW="220px" required>
+                                      <AdminInput
+                                        min="0"
+                                        step="0.01"
+                                        type="number"
+                                        value={room.tiers[0]?.price ?? '0'}
+                                        onChange={(event) => updateTier(room.localId, 0, 'price', event.target.value)}
+                                      />
+                                    </AdminField>
+                                  ) : (
+                                    <Stack gap={3}>
+                                      {room.tiers.map((tier, tierIndex) => (
+                                        <Grid
+                                          alignItems="end"
+                                          gap={3}
+                                          gridTemplateColumns={{ base: 'minmax(132px, 1fr) minmax(96px, 1fr) 40px', md: '150px 120px 40px' }}
+                                          key={`${room.localId}-${tierIndex}`}
+                                        >
+                                          <AdminField label="Alates külalistest" labelWhiteSpace="nowrap" required>
+                                            <AdminInput
+                                              min="1"
+                                              type="number"
+                                              value={tier.minGuests}
+                                              onChange={(event) => updateTier(room.localId, tierIndex, 'minGuests', event.target.value)}
+                                            />
+                                          </AdminField>
+                                          <AdminField label="Hind / öö" labelWhiteSpace="nowrap" required>
+                                            <AdminInput
+                                              min="0"
+                                              step="0.01"
+                                              type="number"
+                                              value={tier.price}
+                                              onChange={(event) => updateTier(room.localId, tierIndex, 'price', event.target.value)}
+                                            />
+                                          </AdminField>
+                                          <Button
+                                            aria-label="Eemalda hinnatase"
+                                            alignSelf="end"
+                                            bg="white"
+                                            borderColor="#fecdd3"
+                                            borderRadius={ui.radii.smallControl}
+                                            color={ui.colors.danger}
+                                            disabled={room.tiers.length <= 1}
+                                            h="40px"
+                                            minW="40px"
+                                            px={0}
+                                            title="Eemalda hinnatase"
+                                            variant="outline"
+                                            w="40px"
+                                            onClick={() => removeTier(room.localId, tierIndex)}
+                                          >
+                                            <TrashIcon />
+                                          </Button>
+                                        </Grid>
+                                      ))}
                                       <Button
-                                        bg="white"
-                                        borderColor="#fecdd3"
-                                        borderRadius={ui.radii.smallControl}
-                                        color={ui.colors.danger}
-                                        size="xs"
+                                        alignSelf="flex-start"
+                                        borderRadius={ui.radii.control}
                                         variant="outline"
-                                        onClick={() => deleteRoomImage(room, image)}
+                                        onClick={() => addTier(room.localId)}
                                       >
-                                        Kustuta
+                                        Lisa hinnatase
                                       </Button>
                                     </Stack>
-                                  </>
-                                )}
-                              </Box>
-                            ))}
-                            <Box
-                              alignItems="center"
-                              aria-label="Lisa toa foto"
-                              as="button"
-                              bg={ui.colors.primaryLight}
-                              border={`1px dashed ${ui.colors.primary}`}
-                              borderRadius={ui.radii.card}
-                              color={ui.colors.primaryText}
-                              display="flex"
-                              fontSize="sm"
-                              fontWeight="800"
-                              h="86px"
-                              justifyContent="center"
-                              type="button"
-                              onClick={() => openRoomImagePicker(room.localId)}
-                            >
-                              Lisa foto
-                            </Box>
-                          </Grid>
-                          <AdminInput
-                            id={`room-image-${room.localId}`}
-                            accept="image/jpeg,image/png,image/webp"
-                            display="none"
-                            type="file"
-                            onChange={(event) => addRoomImage(room.localId, event.target.files?.[0])}
-                          />
-                          <Text color={ui.colors.mutedText} fontSize="xs">
-                            JPG, PNG või WebP. Kuni 5 MB.
-                          </Text>
-                        </Stack>
-                      </Grid>
+                                  )}
+                                </Stack>
+                              </Grid>
 
-                      <Grid gap={8} gridTemplateColumns={{ base: '1fr', lg: '1fr 1fr' }}>
-                        <Stack gap={3}>
-                          <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
-                            Seaded
-                          </Heading>
-                          <Grid
-                            alignItems="end"
-                            gap={{ base: 3, md: 4 }}
-                            gridTemplateColumns={{ base: '78px 70px 190px', md: '94px 88px 220px' }}
-                          >
-                            <AdminField label="Külalisi max" labelWhiteSpace="nowrap" required>
-                              <AdminInput
-                                min="1"
-                                type="number"
-                                value={room.sleeps}
-                                onChange={(event) => updateRoom(room.localId, 'sleeps', event.target.value)}
-                              />
-                            </AdminField>
-                            <AdminField label="Järjekord" labelWhiteSpace="nowrap" required>
-                              <AdminInput
-                                min="0"
-                                type="number"
-                                value={room.sortOrder}
-                                onChange={(event) => updateRoom(room.localId, 'sortOrder', event.target.value)}
-                              />
-                            </AdminField>
-                            <AdminField label="Hinnastamine" labelWhiteSpace="nowrap">
-                              <AdminSelect
-                                value={room.priceUnit}
-                                onChange={(event) => updateRoom(room.localId, 'priceUnit', event.target.value)}
-                              >
-                                <option value="guest">Külaliste arvu järgi</option>
-                                <option value="room">Kogu tuba</option>
-                              </AdminSelect>
-                            </AdminField>
-                          </Grid>
-                        </Stack>
-
-                        <Stack gap={3}>
-                          <Heading as="h3" color={ui.colors.primaryText} fontSize="lg">
-                            Hinnad
-                          </Heading>
-                          {room.priceUnit === 'room' ? (
-                            <AdminField label="Toa hind / öö" maxW="220px" required>
-                              <AdminInput
-                                min="0"
-                                step="0.01"
-                                type="number"
-                                value={room.tiers[0]?.price ?? '0'}
-                                onChange={(event) => updateTier(room.localId, 0, 'price', event.target.value)}
-                              />
-                            </AdminField>
-                          ) : (
-                            <Stack gap={3}>
-                              {room.tiers.map((tier, tierIndex) => (
-                                <Grid
-                                  alignItems="end"
-                                  gap={3}
-                                  gridTemplateColumns={{ base: '1fr', md: '150px 170px auto' }}
-                                  key={`${room.localId}-${tierIndex}`}
-                                >
-                                  <AdminField label="Alates külalistest" required>
-                                    <AdminInput
-                                      min="1"
-                                      type="number"
-                                      value={tier.minGuests}
-                                      onChange={(event) => updateTier(room.localId, tierIndex, 'minGuests', event.target.value)}
-                                    />
-                                  </AdminField>
-                                  <AdminField label="Hind / öö" required>
-                                    <AdminInput
-                                      min="0"
-                                      step="0.01"
-                                      type="number"
-                                      value={tier.price}
-                                      onChange={(event) => updateTier(room.localId, tierIndex, 'price', event.target.value)}
-                                    />
-                                  </AdminField>
-                                  <Button
-                                    borderRadius={ui.radii.control}
-                                    disabled={room.tiers.length <= 1}
-                                    variant="outline"
-                                    onClick={() => removeTier(room.localId, tierIndex)}
-                                  >
-                                    Eemalda
-                                  </Button>
-                                </Grid>
-                              ))}
                               <Button
                                 alignSelf="flex-start"
+                                bg={ui.colors.primary}
                                 borderRadius={ui.radii.control}
-                                variant="outline"
-                                onClick={() => addTier(room.localId)}
+                                color="white"
+                                loading={savingRoomId === room.localId || isSaving}
+                                onClick={() => saveRoom(room)}
                               >
-                                Lisa hinnatase
+                                {room.isNew ? 'Lisa tuba' : 'Salvesta tuba'}
                               </Button>
                             </Stack>
-                          )}
-                        </Stack>
-                      </Grid>
 
-                      <Button
-                        alignSelf="flex-start"
-                        bg={ui.colors.primary}
-                        borderRadius={ui.radii.control}
-                        color="white"
-                        loading={savingRoomId === room.localId || isSaving}
-                        onClick={() => saveRoom(room)}
-                      >
-                        {room.isNew ? 'Lisa tuba' : 'Salvesta tuba'}
-                      </Button>
+                            <Stack gap={2}>
+                              <Text color={ui.colors.primaryText} fontSize="sm" fontWeight="700">
+                                Toa fotod
+                              </Text>
+                              <Grid gap={2} gridTemplateColumns="repeat(2, minmax(0, 1fr))">
+                                {room.images.map((image) => (
+                                  <Box key={image.localId} position="relative">
+                                    <Box
+                                      aria-label="Muuda toa fotot"
+                                      as="button"
+                                      bg={ui.colors.primaryLight}
+                                      bgImage={`url(${image.previewUrl})`}
+                                      bgPosition="center"
+                                      bgSize="cover"
+                                      border={`1px solid ${ui.colors.border}`}
+                                      borderRadius={ui.radii.card}
+                                      cursor="pointer"
+                                      h="120px"
+                                      type="button"
+                                      w="100%"
+                                      onClick={() => handleRoomImageClick(room, image)}
+                                    />
+                                    {photoActionRoomId === `${room.localId}:${image.localId}` && (
+                                      <>
+                                        <Box
+                                          inset={0}
+                                          position="fixed"
+                                          zIndex={1}
+                                          onClick={() => setPhotoActionRoomId(null)}
+                                        />
+                                        <Stack
+                                          bg="white"
+                                          border={`1px solid ${ui.colors.border}`}
+                                          borderRadius={ui.radii.card}
+                                          boxShadow="0 14px 30px rgba(16, 42, 51, 0.14)"
+                                          gap={2}
+                                          p={2}
+                                          position="absolute"
+                                          right={1}
+                                          top={1}
+                                          zIndex={2}
+                                          onClick={(event) => event.stopPropagation()}
+                                        >
+                                          <Button
+                                            bg="white"
+                                            borderColor="#fecdd3"
+                                            borderRadius={ui.radii.smallControl}
+                                            color={ui.colors.danger}
+                                            size="xs"
+                                            variant="outline"
+                                            onClick={() => deleteRoomImage(room, image)}
+                                          >
+                                            Kustuta
+                                          </Button>
+                                        </Stack>
+                                      </>
+                                    )}
+                                  </Box>
+                                ))}
+                                <Box
+                                  alignItems="center"
+                                  aria-label="Lisa toa foto"
+                                  as="button"
+                                  bg={ui.colors.primaryLight}
+                                  border={`1px dashed ${ui.colors.primary}`}
+                                  borderRadius={ui.radii.card}
+                                  color={ui.colors.primaryText}
+                                  display="flex"
+                                  fontSize="sm"
+                                  fontWeight="800"
+                                  h="120px"
+                                  justifyContent="center"
+                                  type="button"
+                                  onClick={() => openRoomImagePicker(room.localId)}
+                                >
+                                  Lisa foto
+                                </Box>
+                              </Grid>
+                              <AdminInput
+                                id={`room-image-${room.localId}`}
+                                accept="image/jpeg,image/png,image/webp"
+                                display="none"
+                                type="file"
+                                onChange={(event) => addRoomImage(room.localId, event.target.files?.[0])}
+                              />
+                              <Text color={ui.colors.mutedText} fontSize="xs">
+                                JPG, PNG või WebP. Kuni 5 MB.
+                              </Text>
+                            </Stack>
+                          </Grid>
                         </>
                       )}
                     </Stack>

@@ -29,3 +29,31 @@ button,
 input {
   font: inherit;
 }
+
+button {
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    color 0.16s ease,
+    filter 0.16s ease,
+    transform 0.16s ease;
+}
+
+button:not(:disabled):not(.plain-clickable):hover {
+  box-shadow: 0 8px 18px rgba(16, 42, 51, 0.12);
+  filter: brightness(0.97);
+  transform: translateY(-1px);
+}
+
+button:not(:disabled):not(.plain-clickable):active {
+  box-shadow: 0 4px 10px rgba(16, 42, 51, 0.1);
+  transform: translateY(0);
+}
+
+button.plain-clickable:hover,
+button.plain-clickable:active {
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}

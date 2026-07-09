@@ -107,6 +107,11 @@ export function AdminBookingsTable({
                             title="Muuda broneeringut"
                             variant="outline"
                             asChild
+                            _hover={{
+                              boxShadow: '0 8px 18px rgba(16, 42, 51, 0.12)',
+                              filter: 'brightness(0.97)',
+                              transform: 'translateY(-1px)',
+                            }}
                             onClick={(event) => event.stopPropagation()}
                           >
                             <a href={`/admin/bookings/${booking.id}/edit`}>

@@ -289,7 +289,7 @@ export function AdminRoomBlocks({ apiBaseUrl }) {
                 free: 'Vaba',
                 next: 'Järgmine',
                 previous: 'Eelmine',
-                title: 'Saadavuse kalender',
+                title: 'Kalender',
               },
             }}
             isSelectingRangeEnd={calendarDateField === 'endDate'}

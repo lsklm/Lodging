@@ -248,12 +248,12 @@ export function AdminBookings({ apiBaseUrl }) {
           booking={calendarDateField ? getFilterCalendarRange(filters) : getCalendarBookingRange(bookings)}
           copy={{
             calendar: {
-              button: 'Saadavuse kalender',
+              button: 'Kalender',
               close: 'Sulge',
               free: 'Vaba',
               next: 'Järgmine',
               previous: 'Eelmine',
-              title: 'Saadavuse kalender',
+              title: 'Kalender',
             },
           }}
           isSelectingRangeEnd={calendarDateField === 'dateTo'}
