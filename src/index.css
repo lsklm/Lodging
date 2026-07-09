@@ -57,3 +57,17 @@ button.plain-clickable:active {
   filter: none;
   transform: none;
 }
+
+button.lightbox-arrow-button:hover,
+button.lightbox-arrow-button:active {
+  box-shadow: none;
+  filter: none;
+  transform: translateY(-50%) !important;
+}
+
+button.flush-image-button:hover,
+button.flush-image-button:active {
+  box-shadow: none;
+  filter: none;
+  transform: none !important;
+}

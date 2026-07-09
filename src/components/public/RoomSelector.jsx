@@ -11,7 +11,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ui } from '../../styles/ui'
 import { getRoomNightPrice, isRoomAvailable } from '../../utils/booking'
 import { Eyebrow } from '../shared/Eyebrow'
@@ -30,6 +30,8 @@ export function RoomSelector({
 }) {
   const [previewRoom, setPreviewRoom] = useState(null)
   const [roomGuestInputs, setRoomGuestInputs] = useState({})
+  const previewDialogRef = useRef(null)
+  const previewTouchStart = useRef(null)
 
   useEffect(() => {
     setRoomGuestInputs(
@@ -38,6 +40,42 @@ export function RoomSelector({
       ),
     )
   }, [roomGuestAllocations])
+
+  useEffect(() => {
+    if (!previewRoom) {
+      return undefined
+    }
+
+    previewDialogRef.current?.focus()
+
+    function handlePreviewKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setPreviewRoom(null)
+        return
+      }
+
+      if (previewRoom.images.length < 2) {
+        return
+      }
+
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        showPreviousPreviewImage()
+      }
+
+      if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        showNextPreviewImage()
+      }
+    }
+
+    window.addEventListener('keydown', handlePreviewKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handlePreviewKeyDown)
+    }
+  }, [previewRoom])
 
   function getPriceGuestText(guests) {
     if (guests === 1) {
@@ -88,6 +126,37 @@ export function RoomSelector({
         index: current.index === current.images.length - 1 ? 0 : current.index + 1,
       }
     })
+  }
+
+  function handlePreviewTouchStart(event) {
+    const touch = event.touches[0]
+    previewTouchStart.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+    }
+  }
+
+  function handlePreviewTouchEnd(event) {
+    if (!previewTouchStart.current || !previewRoom || previewRoom.images.length < 2) {
+      previewTouchStart.current = null
+      return
+    }
+
+    const touch = event.changedTouches[0]
+    const deltaX = touch.clientX - previewTouchStart.current.x
+    const deltaY = touch.clientY - previewTouchStart.current.y
+
+    previewTouchStart.current = null
+
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY)) {
+      return
+    }
+
+    if (deltaX > 0) {
+      showPreviousPreviewImage()
+    } else {
+      showNextPreviewImage()
+    }
   }
 
   return (
@@ -150,10 +219,12 @@ export function RoomSelector({
                     bgImage={room.image ? `url(${room.image})` : undefined}
                     bgPosition="center"
                     bgSize="cover"
+                    className={room.image ? 'flush-image-button' : undefined}
                     cursor={room.image ? 'zoom-in' : undefined}
                     flexShrink={0}
                     minH={{ sm: '126px' }}
                     opacity={available ? 1 : 0.58}
+                    position="relative"
                     role={room.image ? undefined : 'img'}
                     type={room.image ? 'button' : undefined}
                     w={{ base: '100%', sm: '150px', md: '170px' }}
@@ -166,7 +237,33 @@ export function RoomSelector({
                       })
                     } : undefined}
                     onKeyDown={(event) => event.stopPropagation()}
-                  />
+                  >
+                    {room.images?.length > 1 && (
+                      <Flex
+                        bg="rgba(16, 42, 51, 0.28)"
+                        borderRadius={ui.radii.pill}
+                        bottom={2}
+                        gap={1}
+                        left="50%"
+                        px={2}
+                        py={1}
+                        position="absolute"
+                        transform="translateX(-50%)"
+                      >
+                        {room.images.map((image) => (
+                          <Box
+                            bg="white"
+                            borderRadius={ui.radii.pill}
+                            boxShadow="0 1px 4px rgba(16, 42, 51, 0.25)"
+                            h="6px"
+                            key={image}
+                            opacity={image === room.image ? 1 : 0.62}
+                            w="6px"
+                          />
+                        ))}
+                      </Flex>
+                    )}
+                  </Box>
                   <Box flex="1">
                     <Flex
                       align="stretch"
@@ -289,53 +386,127 @@ export function RoomSelector({
           zIndex={50}
           onClick={() => setPreviewRoom(null)}
         >
-          <Box maxH="92vh" maxW="1100px" onClick={(event) => event.stopPropagation()} position="relative" w="100%">
+          <Box
+            ref={previewDialogRef}
+            maxH="92vh"
+            maxW="1100px"
+            onClick={(event) => event.stopPropagation()}
+            onTouchEnd={handlePreviewTouchEnd}
+            onTouchStart={handlePreviewTouchStart}
+            position="relative"
+            tabIndex={-1}
+            w="100%"
+            _focus={{ outline: 'none' }}
+            _focusVisible={{ outline: 'none' }}
+          >
             <Box
-              alt={previewRoom.name}
-              as="img"
-              borderRadius={ui.radii.card}
-              maxH="82vh"
+              display="block"
+              maxW="100%"
               mx="auto"
-              objectFit="contain"
-              src={previewRoom.images[previewRoom.index]}
-              w="100%"
-            />
-            {previewRoom.images.length > 1 && (
-              <>
-                <Button
-                  aria-label="Eelmine foto"
-                  bg="white"
-                  borderRadius={ui.radii.pill}
-                  color={ui.colors.primaryText}
-                  left={3}
-                  minW="42px"
-                  opacity={0.58}
-                  position="absolute"
-                  top="50%"
-                  transform="translateY(-50%)"
-                  _hover={{ opacity: 0.92 }}
-                  onClick={showPreviousPreviewImage}
-                >
-                  ‹
-                </Button>
-                <Button
-                  aria-label="Järgmine foto"
-                  bg="white"
-                  borderRadius={ui.radii.pill}
-                  color={ui.colors.primaryText}
-                  minW="42px"
-                  opacity={0.58}
-                  position="absolute"
-                  right={3}
-                  top="50%"
-                  transform="translateY(-50%)"
-                  _hover={{ opacity: 0.92 }}
-                  onClick={showNextPreviewImage}
-                >
-                  ›
-                </Button>
-              </>
-            )}
+              position="relative"
+              w="fit-content"
+            >
+              <Box
+                alt={previewRoom.name}
+                as="img"
+                borderRadius={ui.radii.card}
+                display="block"
+                maxH="82vh"
+                maxW="100%"
+                objectFit="contain"
+                src={previewRoom.images[previewRoom.index]}
+                w="auto"
+              />
+              <Button
+                aria-label="Sulge fotovaade"
+                bg="white"
+                borderRadius={ui.radii.pill}
+                color={ui.colors.primaryText}
+                minW="40px"
+                opacity={0.82}
+                position="absolute"
+                right={{ base: 2, md: 3 }}
+                top={{ base: 2, md: 3 }}
+                zIndex={1}
+                _hover={{ opacity: 1 }}
+                onClick={() => setPreviewRoom(null)}
+              >
+                ×
+              </Button>
+              {previewRoom.images.length > 1 && (
+                <>
+                  <Button
+                    aria-label="Eelmine foto"
+                    bg="white"
+                    borderRadius={ui.radii.pill}
+                    className="lightbox-arrow-button"
+                    color={ui.colors.primaryText}
+                    left={3}
+                    minW="42px"
+                    opacity={0.58}
+                    position="absolute"
+                    top="50%"
+                    transform="translateY(-50%)"
+                    _active={{ transform: 'translateY(-50%)' }}
+                    _hover={{
+                      boxShadow: 'none',
+                      filter: 'none',
+                      opacity: 0.92,
+                      transform: 'translateY(-50%)',
+                    }}
+                    onClick={showPreviousPreviewImage}
+                  >
+                    ‹
+                  </Button>
+                  <Button
+                    aria-label="Järgmine foto"
+                    bg="white"
+                    borderRadius={ui.radii.pill}
+                    className="lightbox-arrow-button"
+                    color={ui.colors.primaryText}
+                    minW="42px"
+                    opacity={0.58}
+                    position="absolute"
+                    right={3}
+                    top="50%"
+                    transform="translateY(-50%)"
+                    _active={{ transform: 'translateY(-50%)' }}
+                    _hover={{
+                      boxShadow: 'none',
+                      filter: 'none',
+                      opacity: 0.92,
+                      transform: 'translateY(-50%)',
+                    }}
+                    onClick={showNextPreviewImage}
+                  >
+                    ›
+                  </Button>
+                  <Flex
+                    bg="rgba(16, 42, 51, 0.28)"
+                    borderRadius={ui.radii.pill}
+                    bottom={3}
+                    gap={1}
+                    left="50%"
+                    px={2}
+                    py={1}
+                    position="absolute"
+                    transform="translateX(-50%)"
+                  >
+                    {previewRoom.images.map((image, imageIndex) => (
+                      <Box
+                        bg="white"
+                        borderRadius={ui.radii.pill}
+                        boxShadow="0 1px 4px rgba(16, 42, 51, 0.25)"
+                        h="7px"
+                        key={image}
+                        opacity={imageIndex === previewRoom.index ? 1 : 0.46}
+                        w="7px"
+                      />
+                    ))}
+                  </Flex>
+                </>
+              )}
+            </Box>
             <Text color="white" fontWeight="800" mt={3} textAlign="center">
               {previewRoom.name}
               {previewRoom.images.length > 1 ? ` (${previewRoom.index + 1}/${previewRoom.images.length})` : ''}
